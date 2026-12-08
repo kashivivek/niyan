@@ -1,0 +1,9 @@
+.git/
+myapp/build/
+myapp/.dart_tool/
+myapp/ios/Pods/
+myapp/android/.gradle/
+*.lock
+pubspec.lock
+*.freezed.dart
+*.g.dart

@@ -71,3 +71,6 @@ myapp/firebase
 *.so
 *.dill
 kernel_blob.bin
+**/node_modules/
+**/android/.kotlin/
+.claude/settings.local.json
