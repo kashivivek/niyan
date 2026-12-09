@@ -65,7 +65,6 @@ class AuthService extends ChangeNotifier {
     required String email,
     required String password,
     required String name,
-    required AppRole role,
   }) async {
     try {
       UserCredential result = await _auth.createUserWithEmailAndPassword(
@@ -119,12 +118,15 @@ class AuthService extends ChangeNotifier {
         final userData = {
           'email': user.email,
           'name': name,
-          'currentRole': isAutoResident ? AppRole.resident.toString() : role.toString(),
+          // Everyone starts as a landlord in standalone mode. Only someone already
+          // invited to a society as a tenant starts as a resident.
+          'currentRole': isAutoResident ? AppRole.resident.toString() : AppRole.owner.toString(),
           'createdAt': FieldValue.serverTimestamp(),
           'societyIds': autoSocietyId != null ? [autoSocietyId] : [],
           'activeSocietyId': autoSocietyId,
           'activeMode': autoSocietyId != null ? 'society' : 'standalone',
           'notificationsEnabled': true,
+          'tourCompleted': false,
         };
 
         await _db.collection('users').doc(user.uid).set(userData);
@@ -218,6 +220,15 @@ class AuthService extends ChangeNotifier {
       await prefs.remove('remember_me_email');
       await prefs.remove('remember_me_password');
       await prefs.setBool('remember_me_enabled', false);
+    }
+  }
+
+  /// Remember that the app guide was finished or skipped (synced across devices).
+  static Future<void> markTourCompleted(String uid) async {
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({'tourCompleted': true});
+    } catch (e) {
+      debugPrint('markTourCompleted error: $e');
     }
   }
 

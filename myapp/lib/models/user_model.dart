@@ -23,6 +23,7 @@ class UserModel {
   final String language;
   final String? region; // ISO country code; drives date order and default rent frequency
   final String? upiId; // Landlord's UPI ID for free pay links (India)
+  final bool tourCompleted; // false only for accounts created with the app guide pending
 
   UserModel({
     required this.uid,
@@ -44,6 +45,7 @@ class UserModel {
     this.language = 'en',
     this.region,
     this.upiId,
+    this.tourCompleted = true,
   });
 
   factory UserModel.fromFirebaseAuthUser(User user) {
@@ -81,6 +83,7 @@ class UserModel {
       language: data['language'] ?? 'en',
       region: data['region'] as String?,
       upiId: data['upiId'] as String?,
+      tourCompleted: data['tourCompleted'] as bool? ?? true,
     );
   }
 
@@ -104,6 +107,7 @@ class UserModel {
       'language': language,
       'region': region,
       'upiId': upiId,
+      'tourCompleted': tourCompleted,
     };
   }
 
@@ -126,6 +130,7 @@ class UserModel {
     String? language,
     String? region,
     String? upiId,
+    bool? tourCompleted,
   }) {
     return UserModel(
       uid: uid,
@@ -147,6 +152,7 @@ class UserModel {
       language: language ?? this.language,
       region: region ?? this.region,
       upiId: upiId ?? this.upiId,
+      tourCompleted: tourCompleted ?? this.tourCompleted,
     );
   }
 }

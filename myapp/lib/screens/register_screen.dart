@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/services/auth_service.dart';
 import 'package:myapp/providers/theme_provider.dart';
-import 'package:myapp/models/user_model.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -18,7 +17,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
   bool _isLoading = false;
-  AppRole _selectedRole = AppRole.owner; // Default to Property Owner
 
   @override
   void dispose() {
@@ -41,7 +39,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
         name: _nameController.text.trim(),
-        role: _selectedRole,
       );
       // Success: App state will automatically update via AuthService.user stream
     } catch (e) {
@@ -79,34 +76,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               children: [
                 Text('Join Niyan', style: GoogleFonts.outfit(fontSize: 32, fontWeight: FontWeight.bold, color: primaryColor)),
                 const SizedBox(height: 8),
-                Text('Select how you will use the app', style: GoogleFonts.inter(color: isDark ? Colors.white70 : Colors.grey.shade600)),
+                Text('Create your landlord account', style: GoogleFonts.inter(color: isDark ? Colors.white70 : Colors.grey.shade600)),
                 const SizedBox(height: 32),
                 
-                Row(
-                  children: [
-                    Expanded(
-                      child: _RoleCard(
-                        title: 'Landlord',
-                        subtitle: 'Standalone Mode',
-                        icon: Icons.home_work_rounded,
-                        selected: _selectedRole == AppRole.owner,
-                        onTap: () => setState(() => _selectedRole = AppRole.owner),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _RoleCard(
-                        title: 'Society',
-                        subtitle: 'Society ERP',
-                        icon: Icons.apartment_rounded,
-                        selected: _selectedRole == AppRole.societyAdmin,
-                        onTap: () => setState(() => _selectedRole = AppRole.societyAdmin),
-                      ),
-                    ),
-                  ],
-                ),
-                
-                const SizedBox(height: 24),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -114,22 +86,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
-                    children: _selectedRole == AppRole.owner 
-                    ? [
-                        _bullet('Direct Landlord-Tenant management', isDark),
-                        _bullet('Rent collection & automated receipts', isDark),
-                        _bullet('Co-Owner property sharing & sync', isDark),
-                        _bullet('Annual 5% rent increase reminders', isDark),
-                      ]
-                    : [
-                        _bullet('Full Society Management (ERP)', isDark),
-                        _bullet('Security & Visitor Management (Gate)', isDark),
-                        _bullet('Society Notices & Community Board', isDark),
-                        _bullet('Helpdesk, Amenities & Billing', isDark),
-                      ],
+                    children: [
+                      _bullet('Direct Landlord-Tenant management', isDark),
+                      _bullet('Rent collection & automated receipts', isDark),
+                      _bullet('Co-Owner property sharing & sync', isDark),
+                      _bullet('Annual 5% rent increase reminders', isDark),
+                    ],
                   ),
                 ),
-                
+                const SizedBox(height: 12),
+                Text(
+                  'Managing a society? You can create or join one after signing in.',
+                  style: GoogleFonts.inter(fontSize: 12, color: isDark ? Colors.white54 : Colors.grey.shade600),
+                ),
+
                 const SizedBox(height: 32),
                 TextField(
                   controller: _nameController,
@@ -211,45 +181,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: GoogleFonts.inter(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade700))),
         ],
-      ),
-    );
-  }
-}
- 
-class _RoleCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
- 
-  const _RoleCard({required this.title, required this.subtitle, required this.icon, required this.selected, required this.onTap});
- 
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected 
-              ? ThemeProvider.accentTeal.withOpacity(0.08) 
-              : (isDark ? const Color(0xFF1E293B) : Colors.white),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? ThemeProvider.accentTeal : (isDark ? Colors.grey.shade800 : Colors.grey.shade200), width: 2),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: selected ? ThemeProvider.accentTeal : Colors.grey.shade400, size: 32),
-            const SizedBox(height: 12),
-            Text(title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: selected ? ThemeProvider.accentTeal : (isDark ? Colors.white : ThemeProvider.primaryNavy))),
-            const SizedBox(height: 4),
-            Text(subtitle, textAlign: TextAlign.center, style: GoogleFonts.inter(fontSize: 10, color: isDark ? Colors.white54 : Colors.grey.shade500)),
-          ],
-        ),
       ),
     );
   }

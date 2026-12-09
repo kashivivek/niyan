@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/services/auth_service.dart';
+import 'package:myapp/widgets/app_tour.dart';
 import 'package:myapp/services/database_service.dart';
 import 'package:myapp/providers/theme_provider.dart';
 import 'package:myapp/screens/add_property_screen.dart';
@@ -73,7 +74,19 @@ class _StandaloneDashboardScreenState extends State<StandaloneDashboardScreen> {
       NotificationService().requestPermissions();
       _setupNotificationListener();
       _triggerRentIncreaseCheck();
+      _maybeShowTour();
     });
+  }
+
+  static bool _tourShownThisSession = false;
+
+  /// First-time landlords get the quick guide once; skipping counts as seen.
+  Future<void> _maybeShowTour() async {
+    final user = Provider.of<UserModel?>(context, listen: false);
+    if (user == null || user.tourCompleted || _tourShownThisSession || !mounted) return;
+    _tourShownThisSession = true;
+    await showAppTour(context);
+    await AuthService.markTourCompleted(user.uid);
   }
 
   Future<void> _triggerRentIncreaseCheck() async {

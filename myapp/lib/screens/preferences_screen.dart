@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:myapp/widgets/app_tour.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/models/user_model.dart';
@@ -111,6 +112,16 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               subtitle: Text(_languages.firstWhere((l) => l['code'] == user.language, orElse: () => _languages.first)['native']!),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _showLanguagePicker(context, user, databaseService),
+            ),
+          ),
+          _buildSectionHeader('Help'),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.school_rounded),
+              title: const Text('App guide'),
+              subtitle: const Text('Replay the quick tour of how Niyan works'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showAppTour(context),
             ),
           ),
         ],
