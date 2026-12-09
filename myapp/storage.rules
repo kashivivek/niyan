@@ -1,6 +1,18 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Owner or co-owner of the property (cross-service read of Firestore).
+    function hasPropertyAccess(propertyId) {
+      let p = firestore.get(/databases/(default)/documents/properties/$(propertyId)).data;
+      return request.auth.uid == p.ownerId || request.auth.uid in p.get('coOwnerIds', []);
+    }
+
+    function canManageTenant(tenantId) {
+      let t = firestore.get(/databases/(default)/documents/tenants/$(tenantId)).data;
+      return request.auth.uid == t.ownerId ||
+        (t.get('propertyId', '') != '' && hasPropertyAccess(t.propertyId));
+    }
+
     // Deny all by default
     match /{allPaths=**} {
       allow read, write: if false;
@@ -12,12 +24,19 @@ service firebase.storage {
       allow write: if request.auth != null && request.auth.uid == userId;
     }
     
-    // Allow users to upload and read their tenants' photos
-    // In a real app we might verify if the tenant belongs to the user
-    // but for now we'll allow authenticated users to upload
+    // Only the tenant's landlord (or property co-owner) may change the photo.
     match /tenant_photos/{tenantId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null && canManageTenant(tenantId);
+    }
+
+    // Leases, ID proofs and receipts: PDFs or images up to 10 MB.
+    match /property_documents/{propertyId}/{fileName} {
+      allow read, delete: if request.auth != null && hasPropertyAccess(propertyId);
+      allow create, update: if request.auth != null && hasPropertyAccess(propertyId) &&
+        request.resource.size < 10 * 1024 * 1024 &&
+        (request.resource.contentType.matches('image/.*') ||
+         request.resource.contentType == 'application/pdf');
     }
   }
 }

@@ -8,7 +8,7 @@ import 'package:myapp/models/unit_model.dart';
 import 'package:myapp/services/database_service.dart';
 
 void main() {
-  test('groups pending dues by tenant and reflects current rent amount', () {
+  test('groups pending dues by tenant and uses each record\'s own balance', () {
     final now = DateTime.now();
     final firstDueDate = now.subtract(const Duration(days: 10));
     final secondDueDate = now.add(const Duration(days: 3));
@@ -83,8 +83,127 @@ void main() {
 
     expect(items.length, 1);
     expect(items.first.tenant.name, 'Asha Patel');
-    expect(items.first.amount, 30000);
+    // Billed amounts, not the unit's live rent, so the total matches what gets recorded.
+    expect(items.first.amount, 24000);
+    expect(items.first.records.map((r) => r.id), ['r1', 'r2']);
     expect(items.first.month, contains(DateFormat('MMM yyyy').format(firstDueDate)));
     expect(items.first.month, contains(DateFormat('MMM yyyy').format(secondDueDate)));
+  });
+
+  RentRecordModel rec(String id, DateTime due,
+          {double amount = 1000, double paid = 0, RentStatus status = RentStatus.pending, String title = 'Monthly Rent'}) =>
+      RentRecordModel(
+        id: id,
+        tenantId: 't1',
+        propertyId: 'p1',
+        unitId: 'u1',
+        ownerId: 'o1',
+        amount: amount,
+        paidAmount: paid,
+        month: DateFormat('yyyy-MM').format(due),
+        status: status,
+        dueDate: due,
+        title: title,
+      );
+
+  final tenant = TenantModel(
+    id: 't1',
+    name: 'Ravi',
+    ownerId: 'o1',
+    propertyId: 'p1',
+    assignedUnitId: 'u1',
+    dueDate: DateTime(2026, 1, 5),
+    moveInDate: DateTime(2025, 1, 1),
+  );
+
+  test('excludes paid dues and shows only the remaining balance of partial dues', () {
+    final now = DateTime.now();
+    final items = DatabaseService.buildActionItems(
+      records: [
+        rec('paid', now.subtract(const Duration(days: 40)), status: RentStatus.paid),
+        rec('partial', now.subtract(const Duration(days: 10)), paid: 400, status: RentStatus.partial),
+      ],
+      tenants: [tenant],
+      properties: const [],
+      units: const [],
+    );
+
+    expect(items.length, 1);
+    expect(items.first.rentRecordIds, ['partial']);
+    expect(items.first.amount, 600);
+    expect(items.first.isOverdue, isTrue);
+  });
+
+  test('dues due more than 7 days ahead are not listed yet', () {
+    final items = DatabaseService.buildActionItems(
+      records: [rec('future', DateTime.now().add(const Duration(days: 20)))],
+      tenants: [tenant],
+      properties: const [],
+      units: const [],
+    );
+    expect(items, isEmpty);
+  });
+
+  test('parses both current and legacy status spellings', () {
+    expect(RentRecordModel.parseStatus('paid'), RentStatus.paid);
+    expect(RentRecordModel.parseStatus('RentStatus.paid'), RentStatus.paid);
+    expect(RentRecordModel.parseStatus('partial'), RentStatus.partial);
+    expect(RentRecordModel.parseStatus(null), RentStatus.pending);
+    expect(RentRecordModel.parseStatus('garbage'), RentStatus.pending);
+  });
+
+  group('duplicateMonthlyRentIds', () {
+    final due = DateTime(2026, 3, 5);
+
+    test('removes the untouched copy when the same month was already paid', () {
+      final ids = DatabaseService.duplicateMonthlyRentIds([
+        rec('paidCopy', due, status: RentStatus.paid, paid: 1000),
+        rec('ghost', due),
+      ]);
+      expect(ids, ['ghost']);
+    });
+
+    test('keeps exactly one copy when none were paid', () {
+      final ids = DatabaseService.duplicateMonthlyRentIds([rec('a', due), rec('b', due), rec('c', due)]);
+      expect(ids, ['b', 'c']);
+    });
+
+    test('never deletes a record with money against it', () {
+      final ids = DatabaseService.duplicateMonthlyRentIds([
+        rec('p1', due, status: RentStatus.partial, paid: 200),
+        rec('p2', due, status: RentStatus.paid, paid: 1000),
+      ]);
+      expect(ids, isEmpty);
+    });
+
+    test('ignores single records and non-rent titles', () {
+      final ids = DatabaseService.duplicateMonthlyRentIds([
+        rec('rent', due),
+        rec('fee1', due, title: 'Late Fee'),
+        rec('fee2', due, title: 'Late Fee'),
+      ]);
+      expect(ids, isEmpty);
+    });
+  });
+
+  group('allocateDeposit', () {
+    final jan = rec('jan', DateTime(2026, 1, 5));
+    final feb = rec('feb', DateTime(2026, 2, 5));
+    final mar = rec('mar', DateTime(2026, 3, 5), paid: 300, status: RentStatus.partial);
+
+    test('pays oldest dues first and partially pays the last one', () {
+      final a = DatabaseService.allocateDeposit([mar, feb, jan], 1500);
+      expect(a, {'jan': 1000, 'feb': 500});
+    });
+
+    test('covers everything and leaves the rest of the deposit unused', () {
+      final a = DatabaseService.allocateDeposit([jan, mar], 5000);
+      expect(a, {'jan': 1000, 'mar': 700});
+      expect(a.values.fold<double>(0, (s, v) => s + v), 1700);
+    });
+
+    test('zero deposit allocates nothing', () {
+      expect(DatabaseService.allocateDeposit([jan], 0), isEmpty);
+    });
   });
 }

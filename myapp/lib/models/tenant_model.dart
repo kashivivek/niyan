@@ -18,6 +18,9 @@ class TenantModel {
   final bool isAssignedToUnit;
   final String? photoUrl;
   final double securityDeposit; // #7: Captured once per tenant
+  final double depositReceived;
+  final double depositApplied; // put toward unpaid dues (e.g. at move-out)
+  final double depositRefunded;
   final String? societyId;
   final DateTime? rentTrackingStartDate;
   final DateTime? lastRentIncreaseDate;
@@ -38,10 +41,27 @@ class TenantModel {
     this.isAssignedToUnit = false,
     this.photoUrl,
     this.securityDeposit = 0.0,
+    this.depositReceived = 0.0,
+    this.depositApplied = 0.0,
+    this.depositRefunded = 0.0,
     this.societyId,
     this.rentTrackingStartDate,
     this.lastRentIncreaseDate,
   });
+
+  /// Deposit currently held for the tenant.
+  double get depositHeld {
+    final held = depositReceived - depositApplied - depositRefunded;
+    return held < 0 ? 0 : held;
+  }
+
+  /// Deposit that can still be applied or refunded. Falls back to the agreed
+  /// amount when no receipt was ever recorded (older tenants).
+  double get depositAvailable {
+    if (depositReceived > 0) return depositHeld;
+    final left = securityDeposit - depositApplied - depositRefunded;
+    return left < 0 ? 0 : left;
+  }
 
   factory TenantModel.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
@@ -64,6 +84,9 @@ class TenantModel {
       isAssignedToUnit: data['isAssignedToUnit'] ?? false,
       photoUrl: data['photoUrl'] as String?,
       securityDeposit: (data['securityDeposit'] ?? 0).toDouble(),
+      depositReceived: (data['depositReceived'] ?? 0).toDouble(),
+      depositApplied: (data['depositApplied'] ?? 0).toDouble(),
+      depositRefunded: (data['depositRefunded'] ?? 0).toDouble(),
       societyId: data['societyId'] as String?,
       rentTrackingStartDate: data['rentTrackingStartDate'] != null ? (data['rentTrackingStartDate'] as Timestamp).toDate() : null,
       lastRentIncreaseDate: data['lastRentIncreaseDate'] != null ? (data['lastRentIncreaseDate'] as Timestamp).toDate() : null,
@@ -86,6 +109,9 @@ class TenantModel {
       'isAssignedToUnit': isAssignedToUnit,
       'photoUrl': photoUrl,
       'securityDeposit': securityDeposit,
+      'depositReceived': depositReceived,
+      'depositApplied': depositApplied,
+      'depositRefunded': depositRefunded,
       'societyId': societyId,
       'rentTrackingStartDate': rentTrackingStartDate != null ? Timestamp.fromDate(rentTrackingStartDate!) : null,
       'lastRentIncreaseDate': lastRentIncreaseDate != null ? Timestamp.fromDate(lastRentIncreaseDate!) : null,
@@ -127,6 +153,9 @@ class TenantModel {
       isAssignedToUnit: isAssignedToUnit ?? this.isAssignedToUnit,
       photoUrl: photoUrl ?? this.photoUrl,
       securityDeposit: securityDeposit ?? this.securityDeposit,
+      depositReceived: depositReceived,
+      depositApplied: depositApplied,
+      depositRefunded: depositRefunded,
       societyId: this.societyId,
       rentTrackingStartDate: rentTrackingStartDate ?? this.rentTrackingStartDate,
       lastRentIncreaseDate: lastRentIncreaseDate ?? this.lastRentIncreaseDate,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/invoice_model.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/providers/theme_provider.dart';
@@ -242,7 +243,7 @@ class _InvoiceDetailBodyState extends State<_InvoiceDetailBody> {
           ),
           const SizedBox(height: 4),
           Text(
-            '${DateFormat('MMMM yyyy').format(DateFormat('yyyy-MM').parse(inv.billingMonth))} · Due ${DateFormat('d MMM yyyy').format(inv.dueDate)}',
+            '${AppFormat.period(inv.billingMonth)} · Due ${AppFormat.date(inv.dueDate)}',
             style: GoogleFonts.inter(color: Colors.white54, fontSize: 13),
           ),
           if (inv.gstNumber != null) ...[
@@ -381,7 +382,7 @@ class _InvoiceDetailBodyState extends State<_InvoiceDetailBody> {
                 Text(
                   [
                     if (inv.paidDate != null)
-                      DateFormat('d MMM yyyy').format(inv.paidDate!),
+                      AppFormat.date(inv.paidDate!),
                     if (inv.paymentMethod != null) inv.paymentMethod!,
                     if (inv.paymentReference != null) inv.paymentReference!,
                   ].join(' · '),

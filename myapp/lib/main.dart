@@ -24,6 +24,8 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:myapp/services/notification_service.dart';
 import 'package:myapp/router/app_router.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/l10n/generated/app_localizations.dart';
 
 void main() async {
@@ -40,6 +42,8 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  // Locale data for region-aware date formatting (all supported locales).
+  await initializeDateFormatting();
   // Silent auto-login if session is lost on mobile
   if (!kIsWeb) {
     try {
@@ -51,7 +55,7 @@ void main() async {
   // Activate App Check for non-web platforms.
   if (!kIsWeb) {
     await FirebaseAppCheck.instance.activate(
-      androidProvider: AndroidProvider.debug,
+      providerAndroid: const AndroidDebugProvider(),
     );
   }
   await NotificationService().init();
@@ -111,6 +115,11 @@ class _MyAppState extends State<MyApp> {
         builder: (context, themeProvider, user, child) {
           final isDark = user?.isDarkMode ?? false;
           final languageCode = user?.language ?? 'en';
+          AppFormat.configure(
+            language: languageCode,
+            currency: user?.currency ?? 'USD',
+            region: user?.region,
+          );
           return MaterialApp.router(
             title: 'Niyan',
             theme: ThemeProvider.lightTheme,

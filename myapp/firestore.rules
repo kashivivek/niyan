@@ -145,6 +145,27 @@ service cloud.firestore {
          hasPropertyAccess(request.resource.data.propertyId));
     }
 
+    // ─────────────────────────────────────────────────────────
+    // Standalone mode: Maintenance log & document metadata
+    // ─────────────────────────────────────────────────────────
+    match /maintenance/{taskId} {
+      allow read, update, delete: if isSignedIn() &&
+        (resource.data.ownerId == request.auth.uid ||
+         hasPropertyAccess(resource.data.propertyId));
+      allow create: if isSignedIn() &&
+        hasPropertyAccess(request.resource.data.propertyId);
+    }
+
+    match /documents/{documentId} {
+      allow read, delete: if isSignedIn() &&
+        (resource.data.ownerId == request.auth.uid ||
+         hasPropertyAccess(resource.data.propertyId));
+      allow create: if isSignedIn() &&
+        hasPropertyAccess(request.resource.data.propertyId) &&
+        request.resource.data.storagePath.matches('property_documents/' + request.resource.data.propertyId + '/.*');
+      allow update: if false;
+    }
+
     // User feedback and the fixed-destination mail queue.
     match /feedback/{feedbackId} {
       allow create: if isSignedIn() &&

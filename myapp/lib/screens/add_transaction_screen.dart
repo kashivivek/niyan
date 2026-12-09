@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:myapp/models/unit_model.dart';
 import 'package:myapp/models/transaction_model.dart';
+import 'package:myapp/models/tx_category.dart';
 import 'package:myapp/services/database_service.dart';
 import 'package:myapp/widgets/responsive_centered.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 
 class AddTransactionScreen extends StatefulWidget {
   final UnitModel unit;
@@ -21,6 +23,7 @@ class AddTransactionScreenState extends State<AddTransactionScreen> {
   String _description = '';
   double _amount = 0.0;
   TransactionType _transactionType = TransactionType.income;
+  String _category = TxCategory.rent;
   DateTime _selectedDate = DateTime.now();
   String? _selectedMonth;
 
@@ -50,6 +53,7 @@ class AddTransactionScreenState extends State<AddTransactionScreen> {
           date: _selectedDate,
           type: _transactionType,
           month: _transactionType == TransactionType.income ? _selectedMonth : null,
+          category: _category,
         ),
       );
       Navigator.of(context).pop();
@@ -118,8 +122,26 @@ class AddTransactionScreenState extends State<AddTransactionScreen> {
                   }).toList(),
                   onChanged: (value) {
                     if (value != null) {
-                      setState(() => _transactionType = value);
+                      setState(() {
+                        _transactionType = value;
+                        _category = TxCategory.forType(value).first;
+                      });
                     }
+                  },
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  key: ValueKey(_transactionType),
+                  initialValue: _category,
+                  decoration: const InputDecoration(
+                    labelText: 'Category',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: TxCategory.forType(_transactionType)
+                      .map((c) => DropdownMenuItem(value: c, child: Text(TxCategory.label(c))))
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) setState(() => _category = value);
                   },
                 ),
                 if (_transactionType == TransactionType.income) ...[
@@ -148,7 +170,7 @@ class AddTransactionScreenState extends State<AddTransactionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text('Transaction Date', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                          Text(DateFormat('d MMM yyyy').format(_selectedDate), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                          Text(AppFormat.date(_selectedDate), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),

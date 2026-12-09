@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/lease_model.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -123,7 +124,7 @@ class _LeaseCard extends StatelessWidget {
             children: [
               Icon(Icons.date_range_outlined, size: 14, color: Colors.grey.shade400),
               const SizedBox(width: 4),
-              Text('${DateFormat('MMM d, yyyy').format(lease.startDate)} - ${DateFormat('MMM d, yyyy').format(lease.endDate)}', style: GoogleFonts.inter(fontSize: 13, color: Colors.grey.shade600)),
+              Text('${AppFormat.date(lease.startDate)} - ${AppFormat.date(lease.endDate)}', style: GoogleFonts.inter(fontSize: 13, color: Colors.grey.shade600)),
             ],
           ),
           const SizedBox(height: 12),

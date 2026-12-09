@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/community_post_model.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -318,7 +319,7 @@ class _CommunityPostCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(post.authorName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 15, color: Theme.of(context).colorScheme.primary)),
-                        Text(DateFormat('MMM d • HH:mm').format(post.createdAt), style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
+                        Text(AppFormat.shortDateTime(post.createdAt), style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
                       ],
                     ),
                   ),

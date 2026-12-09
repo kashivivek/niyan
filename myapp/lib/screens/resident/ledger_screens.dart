@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/invoice_model.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/providers/theme_provider.dart';
@@ -165,10 +166,10 @@ class _LedgerItem extends StatelessWidget {
           ),
         ),
         title: Text(
-          DateFormat('MMMM yyyy').format(DateFormat('yyyy-MM').parse(invoice.billingMonth)),
+          AppFormat.period(invoice.billingMonth),
           style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
         ),
-        subtitle: Text(isPaid ? 'Payment Successful' : 'Due ${DateFormat('MMM dd').format(invoice.dueDate)}', style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
+        subtitle: Text(isPaid ? 'Payment Successful' : 'Due ${AppFormat.shortDate(invoice.dueDate)}', style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,

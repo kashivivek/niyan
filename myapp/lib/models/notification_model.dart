@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum NotificationType { rentIncrease, general }
+enum NotificationType { rentIncrease, leaseRenewal, maintenance, general }
 
 class NotificationModel {
   final String id;

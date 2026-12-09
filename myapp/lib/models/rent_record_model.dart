@@ -12,6 +12,8 @@ class RentRecordModel {
   final double amount;
   final double paidAmount;
   final String month;
+  /// Rent period key ('yyyy-MM', or 'yyyy-MM-dd' for weekly/fortnightly); null on legacy records.
+  final String? period;
   final RentStatus status;
   final DateTime dueDate;
   final DateTime? paymentDate;
@@ -28,6 +30,7 @@ class RentRecordModel {
     required this.amount,
     this.paidAmount = 0.0,
     required this.month,
+    this.period,
     required this.status,
     required this.dueDate,
     this.paymentDate,
@@ -42,6 +45,17 @@ class RentRecordModel {
     return remaining < 0 ? 0 : remaining;
   }
 
+  String get periodKey => period ?? month;
+
+  /// Accepts both 'paid' and the legacy 'RentStatus.paid' spelling.
+  static RentStatus parseStatus(Object? raw) {
+    final value = raw?.toString().split('.').last;
+    return RentStatus.values.firstWhere(
+      (e) => e.name == value,
+      orElse: () => RentStatus.pending,
+    );
+  }
+
   factory RentRecordModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
     return RentRecordModel(
@@ -53,10 +67,8 @@ class RentRecordModel {
       amount: (data['amount'] ?? 0).toDouble(),
       paidAmount: (data['paidAmount'] ?? 0).toDouble(),
       month: data['month'] ?? '',
-      status: RentStatus.values.firstWhere(
-        (e) => e.toString().split('.').last == data['status'],
-        orElse: () => RentStatus.pending,
-      ),
+      period: data['period'] as String?,
+      status: parseStatus(data['status']),
       dueDate: (data['dueDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
       paymentDate: (data['paymentDate'] as Timestamp?)?.toDate(),
       paymentMethod: data['paymentMethod'],
@@ -74,6 +86,7 @@ class RentRecordModel {
       'amount': amount,
       'paidAmount': paidAmount,
       'month': month,
+      if (period != null) 'period': period,
       'status': status.toString().split('.').last,
       'dueDate': Timestamp.fromDate(dueDate),
       'paymentDate': paymentDate != null ? Timestamp.fromDate(paymentDate!) : null,
@@ -92,6 +105,7 @@ class RentRecordModel {
     double? amount,
     double? paidAmount,
     String? month,
+    String? period,
     RentStatus? status,
     DateTime? dueDate,
     DateTime? paymentDate,
@@ -108,6 +122,7 @@ class RentRecordModel {
       amount: amount ?? this.amount,
       paidAmount: paidAmount ?? this.paidAmount,
       month: month ?? this.month,
+      period: period ?? this.period,
       status: status ?? this.status,
       dueDate: dueDate ?? this.dueDate,
       paymentDate: paymentDate ?? this.paymentDate,

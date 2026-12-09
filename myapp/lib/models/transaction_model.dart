@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:myapp/models/tx_category.dart';
 
 enum TransactionType { income, expense }
 
@@ -13,6 +14,7 @@ class TransactionModel {
   final TransactionType type;
   final String? tenantId;
   final String? month; // Format: yyyy-MM (optional, used for rent payments)
+  final String? category; // TxCategory key; null on transactions saved before categories
 
   TransactionModel({
     required this.id,
@@ -25,7 +27,10 @@ class TransactionModel {
     required this.type,
     this.tenantId,
     this.month,
+    this.category,
   });
+
+  String get effectiveCategory => category ?? TxCategory.infer(this);
 
   factory TransactionModel.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
@@ -40,6 +45,7 @@ class TransactionModel {
       type: data['type'] == 'expense' ? TransactionType.expense : TransactionType.income,
       tenantId: data['tenantId'],
       month: data['month'],
+      category: data['category'] as String?,
     );
   }
 
@@ -54,6 +60,7 @@ class TransactionModel {
       'type': type == TransactionType.expense ? 'expense' : 'income',
       'tenantId': tenantId,
       'month': month,
+      if (category != null) 'category': category,
     };
   }
 
@@ -68,6 +75,7 @@ class TransactionModel {
     TransactionType? type,
     String? tenantId,
     String? month,
+    String? category,
   }) {
     return TransactionModel(
       id: id ?? this.id,
@@ -80,6 +88,7 @@ class TransactionModel {
       type: type ?? this.type,
       tenantId: tenantId ?? this.tenantId,
       month: month ?? this.month,
+      category: category ?? this.category,
     );
   }
 }

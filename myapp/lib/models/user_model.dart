@@ -21,6 +21,8 @@ class UserModel {
   final String? activeMode; // 'standalone' | 'society' — stored in Firestore for cross-device persistence
   final bool isDarkMode;
   final String language;
+  final String? region; // ISO country code; drives date order and default rent frequency
+  final String? upiId; // Landlord's UPI ID for free pay links (India)
 
   UserModel({
     required this.uid,
@@ -40,6 +42,8 @@ class UserModel {
     this.activeMode,
     this.isDarkMode = false,
     this.language = 'en',
+    this.region,
+    this.upiId,
   });
 
   factory UserModel.fromFirebaseAuthUser(User user) {
@@ -75,6 +79,8 @@ class UserModel {
       activeMode: data['activeMode'],
       isDarkMode: data['isDarkMode'] ?? false,
       language: data['language'] ?? 'en',
+      region: data['region'] as String?,
+      upiId: data['upiId'] as String?,
     );
   }
 
@@ -96,6 +102,8 @@ class UserModel {
       'activeMode': activeMode,
       'isDarkMode': isDarkMode,
       'language': language,
+      'region': region,
+      'upiId': upiId,
     };
   }
 
@@ -116,6 +124,8 @@ class UserModel {
     String? activeMode,
     bool? isDarkMode,
     String? language,
+    String? region,
+    String? upiId,
   }) {
     return UserModel(
       uid: uid,
@@ -135,6 +145,8 @@ class UserModel {
       activeMode: activeMode ?? this.activeMode,
       isDarkMode: isDarkMode ?? this.isDarkMode,
       language: language ?? this.language,
+      region: region ?? this.region,
+      upiId: upiId ?? this.upiId,
     );
   }
 }

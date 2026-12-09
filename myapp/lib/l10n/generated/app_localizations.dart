@@ -327,7 +327,7 @@ abstract class AppLocalizations {
   /// No description provided for @applyRentIncrease.
   ///
   /// In en, this message translates to:
-  /// **'Apply 5% Increase'**
+  /// **'Apply Increase'**
   String get applyRentIncrease;
 
   /// No description provided for @dismiss.
@@ -761,6 +761,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'मराठी (Marathi)'**
   String get language_mr;
+
+  /// No description provided for @rentals.
+  ///
+  /// In en, this message translates to:
+  /// **'Rentals'**
+  String get rentals;
+
+  /// No description provided for @reportsAndStatements.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports & Statements'**
+  String get reportsAndStatements;
+
+  /// No description provided for @maintenanceLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance Log'**
+  String get maintenanceLog;
+
+  /// No description provided for @allTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'All Transactions'**
+  String get allTransactions;
+
+  /// No description provided for @reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get reports;
+
+  /// No description provided for @netProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Net profit'**
+  String get netProfit;
+
+  /// No description provided for @expenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get expenses;
+
+  /// No description provided for @outstandingDues.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding dues'**
+  String get outstandingDues;
+
+  /// No description provided for @depositsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposits in'**
+  String get depositsIn;
+
+  /// No description provided for @depositsOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposits out'**
+  String get depositsOut;
+
+  /// No description provided for @incomeVsExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Income vs expenses'**
+  String get incomeVsExpenses;
+
+  /// No description provided for @incomeByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Income by category'**
+  String get incomeByCategory;
+
+  /// No description provided for @expensesByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses by category'**
+  String get expensesByCategory;
+
+  /// No description provided for @byProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'By property'**
+  String get byProperty;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// No description provided for @profitLossPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'P&L PDF'**
+  String get profitLossPdf;
+
+  /// No description provided for @tenantStatements.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant statements'**
+  String get tenantStatements;
+
+  /// No description provided for @thisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get thisMonth;
+
+  /// No description provided for @lastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get lastMonth;
+
+  /// No description provided for @thisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get thisYear;
+
+  /// No description provided for @lastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get lastYear;
+
+  /// No description provided for @last12Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months'**
+  String get last12Months;
+
+  /// No description provided for @customRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom…'**
+  String get customRange;
+
+  /// No description provided for @allProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'All properties'**
+  String get allProperties;
+
+  /// No description provided for @logTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Task'**
+  String get logTask;
+
+  /// No description provided for @documents.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get documents;
+
+  /// No description provided for @upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get upload;
+
+  /// No description provided for @region.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get region;
+
+  /// No description provided for @upiIdForRent.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ID for rent payments'**
+  String get upiIdForRent;
+
+  /// No description provided for @rentFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent Frequency'**
+  String get rentFrequency;
+
+  /// No description provided for @weekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get weekly;
+
+  /// No description provided for @fortnightly.
+  ///
+  /// In en, this message translates to:
+  /// **'Fortnightly'**
+  String get fortnightly;
+
+  /// No description provided for @monthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get monthly;
+
+  /// No description provided for @quarterly.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarterly'**
+  String get quarterly;
+
+  /// No description provided for @yearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get yearly;
+
+  /// No description provided for @leaseTermMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease Term (months)'**
+  String get leaseTermMonths;
+
+  /// No description provided for @rentIncreasePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent Increase %'**
+  String get rentIncreasePercent;
+
+  /// No description provided for @tenancyStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenancy started'**
+  String get tenancyStarted;
+
+  /// No description provided for @leaseRenewal.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease renewal'**
+  String get leaseRenewal;
+
+  /// No description provided for @nextRentIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Next rent increase'**
+  String get nextRentIncrease;
+
+  /// No description provided for @accountAndData.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & Data'**
+  String get accountAndData;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePassword;
+
+  /// No description provided for @exportMyData.
+  ///
+  /// In en, this message translates to:
+  /// **'Export my data'**
+  String get exportMyData;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
 }
 
 class _AppLocalizationsDelegate

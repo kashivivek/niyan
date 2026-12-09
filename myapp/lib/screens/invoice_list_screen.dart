@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/invoice_model.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -196,7 +197,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
   String _formatMonth(String month) {
     try {
       final date = DateFormat('yyyy-MM').parse(month);
-      return DateFormat('MMMM yyyy').format(date);
+      return AppFormat.monthYearLong(date);
     } catch (_) {
       return month;
     }
@@ -278,7 +279,7 @@ class _InvoiceCard extends StatelessWidget {
               children: [
                 _InfoChip(
                     icon: Icons.calendar_today_outlined,
-                    label: 'Due ${DateFormat('d MMM').format(invoice.dueDate)}'),
+                    label: 'Due ${AppFormat.shortDate(invoice.dueDate)}'),
                 const SizedBox(width: 12),
                 _InfoChip(
                     icon: Icons.receipt_outlined,

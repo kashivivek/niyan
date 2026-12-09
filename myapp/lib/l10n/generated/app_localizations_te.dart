@@ -13,74 +13,73 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String welcomeUser(String name) {
-    return 'Welcome, $name!';
+    return 'స్వాగతం, $name!';
   }
 
   @override
-  String get portfolioSubtitle =>
-      'Here is what is happening with your portfolio today.';
+  String get portfolioSubtitle => 'ఈరోజు మీ ఆస్తుల్లో జరుగుతున్నది ఇదీ.';
 
   @override
-  String get upcomingRents7Days => 'Upcoming Rents (7 days)';
+  String get upcomingRents7Days => 'రాబోయే అద్దెలు (7 రోజులు)';
 
   @override
-  String get allCaughtUp => 'All caught up!';
+  String get allCaughtUp => 'అన్నీ పూర్తయ్యాయి!';
 
   @override
-  String get noUpcomingRentPayments => 'No upcoming rent payments.';
+  String get noUpcomingRentPayments => 'రాబోయే అద్దె చెల్లింపులు లేవు.';
 
   @override
-  String get markReceived => 'Mark Received';
+  String get markReceived => 'అందినట్లు గుర్తించు';
 
   @override
   String get selectDateReceivedForEach =>
-      'Select date received for each payment:';
+      'ప్రతి చెల్లింపు అందిన తేదీని ఎంచుకోండి:';
 
   @override
-  String get confirm => 'Confirm';
+  String get confirm => 'నిర్ధారించు';
 
   @override
-  String get cancel => 'Cancel';
+  String get cancel => 'రద్దు చేయి';
 
   @override
   String selected(int count) {
-    return '$count selected';
+    return '$count ఎంచుకోబడ్డాయి';
   }
 
   @override
   String paymentsRecordedSuccess(int count) {
-    return '$count payment(s) recorded successfully!';
+    return '$count చెల్లింపు(లు) విజయవంతంగా నమోదయ్యాయి!';
   }
 
   @override
-  String get rent => 'Rent';
+  String get rent => 'అద్దె';
 
   @override
-  String get overdue => 'Overdue';
+  String get overdue => 'గడువు మించింది';
 
   @override
-  String get due => 'Due';
+  String get due => 'చెల్లించాల్సినది';
 
   @override
   String get properties => 'ఆస్తులు';
 
   @override
-  String get occupancy => 'Occupancy';
+  String get occupancy => 'ఆక్యుపెన్సీ';
 
   @override
-  String get pendingRents => 'Pending Rents';
+  String get pendingRents => 'పెండింగ్ అద్దెలు';
 
   @override
-  String get collected => 'Collected';
+  String get collected => 'వసూలైనది';
 
   @override
-  String get societyModeAvailable => 'Society Mode Available';
+  String get societyModeAvailable => 'సొసైటీ మోడ్ అందుబాటులో ఉంది';
 
   @override
-  String get switchToManageSociety => 'Switch to manage your society';
+  String get switchToManageSociety => 'మీ సొసైటీని నిర్వహించడానికి మారండి';
 
   @override
-  String get switchButton => 'SWITCH';
+  String get switchButton => 'మారు';
 
   @override
   String get home => 'హోమ్';
@@ -98,100 +97,101 @@ class AppLocalizationsTe extends AppLocalizations {
   String get settings => 'సెట్టింగ్‌లు';
 
   @override
-  String get noTenantsFound => 'No tenants found';
+  String get noTenantsFound => 'అద్దెదారులు లేరు';
 
   @override
-  String get addTenant => 'Add Tenant';
+  String get addTenant => 'అద్దెదారును జోడించు';
 
   @override
-  String get assigned => 'Assigned';
+  String get assigned => 'కేటాయించబడింది';
 
   @override
-  String get unassigned => 'Unassigned';
+  String get unassigned => 'కేటాయించబడలేదు';
 
   @override
-  String get addProperty => 'Add Property';
+  String get addProperty => 'ఆస్తిని జోడించు';
 
   @override
-  String get noPropertiesFound => 'No properties added yet.';
+  String get noPropertiesFound => 'ఇంకా ఆస్తులు జోడించలేదు.';
 
   @override
-  String get addYourFirstProperty => 'Add your first property to get started.';
+  String get addYourFirstProperty =>
+      'ప్రారంభించడానికి మీ మొదటి ఆస్తిని జోడించండి.';
 
   @override
-  String get noNotifications => 'No Notifications';
+  String get noNotifications => 'నోటిఫికేషన్‌లు లేవు';
 
   @override
-  String get allCaughtUpNotifications => 'You\'re all caught up!';
+  String get allCaughtUpNotifications => 'మీరు అన్నీ చూసేశారు!';
 
   @override
-  String get applyRentIncrease => 'Apply 5% Increase';
+  String get applyRentIncrease => 'పెంపును వర్తింపజేయి';
 
   @override
-  String get dismiss => 'Dismiss';
+  String get dismiss => 'తీసివేయి';
 
   @override
-  String get editProfile => 'Edit Profile';
+  String get editProfile => 'ప్రొఫైల్‌ను సవరించు';
 
   @override
-  String get profileInformation => 'Profile Information';
+  String get profileInformation => 'ప్రొఫైల్ సమాచారం';
 
   @override
-  String get fullName => 'Full Name';
+  String get fullName => 'పూర్తి పేరు';
 
   @override
-  String get emailAddress => 'Email Address';
+  String get emailAddress => 'ఇమెయిల్ చిరునామా';
 
   @override
-  String get saveChanges => 'Save Changes';
+  String get saveChanges => 'మార్పులను సేవ్ చేయి';
 
   @override
-  String get profileUpdated => 'Profile updated successfully!';
+  String get profileUpdated => 'ప్రొఫైల్ విజయవంతంగా నవీకరించబడింది!';
 
   @override
-  String get pleaseEnterName => 'Please enter your name';
+  String get pleaseEnterName => 'దయచేసి మీ పేరు నమోదు చేయండి';
 
   @override
-  String get appSettings => 'App Settings';
+  String get appSettings => 'యాప్ సెట్టింగ్‌లు';
 
   @override
-  String get preferences => 'Preferences';
+  String get preferences => 'ప్రాధాన్యతలు';
 
   @override
-  String get notificationSettings => 'Notification Settings';
+  String get notificationSettings => 'నోటిఫికేషన్ సెట్టింగ్‌లు';
 
   @override
-  String get accountAndSecurity => 'Account & Security';
+  String get accountAndSecurity => 'ఖాతా & భద్రత';
 
   @override
-  String get accountSecurity => 'Account Security';
+  String get accountSecurity => 'ఖాతా భద్రత';
 
   @override
-  String get communityAndSociety => 'Community & Society';
+  String get communityAndSociety => 'కమ్యూనిటీ & సొసైటీ';
 
   @override
-  String get switchPropertyMode => 'Switch Property Mode';
+  String get switchPropertyMode => 'ఆస్తి మోడ్ మార్చు';
 
   @override
-  String get documentLibrary => 'Document Library';
+  String get documentLibrary => 'పత్రాల లైబ్రరీ';
 
   @override
-  String get inviteNewMember => 'Invite New Member';
+  String get inviteNewMember => 'కొత్త సభ్యుడిని ఆహ్వానించు';
 
   @override
-  String get societySettings => 'Society Settings';
+  String get societySettings => 'సొసైటీ సెట్టింగ్‌లు';
 
   @override
-  String get support => 'Support';
+  String get support => 'సహాయం';
 
   @override
-  String get helpCenter => 'Help Center';
+  String get helpCenter => 'సహాయ కేంద్రం';
 
   @override
-  String get reportAnIssue => 'Report an Issue';
+  String get reportAnIssue => 'సమస్యను నివేదించు';
 
   @override
-  String get logOut => 'LOG OUT';
+  String get logOut => 'లాగ్ అవుట్';
 
   @override
   String get appPreferences => 'యాప్ ప్రాధాన్యతలు';
@@ -203,21 +203,21 @@ class AppLocalizationsTe extends AppLocalizations {
   String get darkMode => 'డార్క్ మోడ్';
 
   @override
-  String get darkModeSubtitle => 'Enable dark theme across the app';
+  String get darkModeSubtitle => 'యాప్ అంతటా డార్క్ థీమ్‌ను ప్రారంభించండి';
 
   @override
-  String get localization => 'Localization';
+  String get localization => 'భాష & ప్రాంతం';
 
   @override
-  String get preferredCurrency => 'Preferred Currency';
+  String get preferredCurrency => 'ప్రాధాన్య కరెన్సీ';
 
   @override
   String currentCurrency(String symbol, String code) {
-    return 'Current: $symbol ($code)';
+    return 'ప్రస్తుతం: $symbol ($code)';
   }
 
   @override
-  String get selectCurrency => 'Select Currency';
+  String get selectCurrency => 'కరెన్సీని ఎంచుకోండి';
 
   @override
   String get appLanguage => 'యాప్ భాష';
@@ -226,116 +226,117 @@ class AppLocalizationsTe extends AppLocalizations {
   String get selectLanguage => 'భాషను ఎంచుకోండి';
 
   @override
-  String get enableNotifications => 'Enable Notifications';
+  String get enableNotifications => 'నోటిఫికేషన్‌లను ప్రారంభించు';
 
   @override
-  String get receiveReminders => 'Receive reminders about upcoming rent';
+  String get receiveReminders => 'రాబోయే అద్దె గురించి రిమైండర్‌లు పొందండి';
 
   @override
-  String get reminderTime => 'Reminder Time';
+  String get reminderTime => 'రిమైండర్ సమయం';
 
   @override
-  String get timezone => 'Timezone';
+  String get timezone => 'టైమ్ జోన్';
 
   @override
-  String get frequency => 'Frequency';
+  String get frequency => 'తరచుదనం';
 
   @override
-  String get sendTestNotification => 'Send Test Notification';
+  String get sendTestNotification => 'పరీక్ష నోటిఫికేషన్ పంపు';
 
   @override
-  String get testNotificationSent => 'Test notification sent!';
+  String get testNotificationSent => 'పరీక్ష నోటిఫికేషన్ పంపబడింది!';
 
   @override
-  String get saveSettings => 'Save Settings';
+  String get saveSettings => 'సెట్టింగ్‌లను సేవ్ చేయి';
 
   @override
-  String get notificationSettingsUpdated => 'Notification settings updated!';
+  String get notificationSettingsUpdated =>
+      'నోటిఫికేషన్ సెట్టింగ్‌లు నవీకరించబడ్డాయి!';
 
   @override
-  String get addTransactions => 'Add Transaction';
+  String get addTransactions => 'లావాదేవీని జోడించు';
 
   @override
-  String get income => 'Income';
+  String get income => 'ఆదాయం';
 
   @override
-  String get expense => 'Expense';
+  String get expense => 'ఖర్చు';
 
   @override
-  String get description => 'Description';
+  String get description => 'వివరణ';
 
   @override
-  String get amount => 'Amount';
+  String get amount => 'మొత్తం';
 
   @override
-  String get date => 'Date';
+  String get date => 'తేదీ';
 
   @override
-  String get month => 'Month';
+  String get month => 'నెల';
 
   @override
-  String get noTransactions => 'No transactions found';
+  String get noTransactions => 'లావాదేవీలు లేవు';
 
   @override
-  String get propertyName => 'Property Name';
+  String get propertyName => 'ఆస్తి పేరు';
 
   @override
-  String get propertyAddress => 'Property Address';
+  String get propertyAddress => 'ఆస్తి చిరునామా';
 
   @override
-  String get city => 'City';
+  String get city => 'నగరం';
 
   @override
-  String get state => 'State';
+  String get state => 'రాష్ట్రం';
 
   @override
-  String get units => 'Units';
+  String get units => 'యూనిట్‌లు';
 
   @override
-  String get addUnit => 'Add Unit';
+  String get addUnit => 'యూనిట్‌ను జోడించు';
 
   @override
-  String get unitNumber => 'Unit Number';
+  String get unitNumber => 'యూనిట్ నంబర్';
 
   @override
-  String get monthlyRent => 'Monthly Rent';
+  String get monthlyRent => 'నెలవారీ అద్దె';
 
   @override
-  String get rentDueDate => 'Rent Due Date';
+  String get rentDueDate => 'అద్దె చెల్లింపు తేదీ';
 
   @override
-  String get vacant => 'Vacant';
+  String get vacant => 'ఖాళీ';
 
   @override
-  String get occupied => 'Occupied';
+  String get occupied => 'నివాసంలో ఉంది';
 
   @override
-  String get tenantName => 'Tenant Name';
+  String get tenantName => 'అద్దెదారు పేరు';
 
   @override
-  String get phoneNumber => 'Phone Number';
+  String get phoneNumber => 'ఫోన్ నంబర్';
 
   @override
-  String get moveInDate => 'Move-in Date';
+  String get moveInDate => 'చేరిక తేదీ';
 
   @override
-  String get securityDeposit => 'Security Deposit';
+  String get securityDeposit => 'సెక్యూరిటీ డిపాజిట్';
 
   @override
-  String get rentAmount => 'Rent Amount';
+  String get rentAmount => 'అద్దె మొత్తం';
 
   @override
-  String get annualIncrement => 'Annual Increment (%)';
+  String get annualIncrement => 'వార్షిక పెంపు (%)';
 
   @override
-  String get leaseEndDate => 'Lease End Date';
+  String get leaseEndDate => 'లీజు ముగింపు తేదీ';
 
   @override
-  String get testNotificationTitle => 'Test Notification';
+  String get testNotificationTitle => 'పరీక్ష నోటిఫికేషన్';
 
   @override
   String get testNotificationBody =>
-      'This is a test notification from Niyan Property Management.';
+      'ఇది Niyan Property Management నుండి పరీక్ష నోటిఫికేషన్.';
 
   @override
   String get language_en => 'English';
@@ -345,4 +346,136 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get language_mr => 'मराठी (Marathi)';
+
+  @override
+  String get rentals => 'అద్దెలు';
+
+  @override
+  String get reportsAndStatements => 'నివేదికలు & స్టేట్‌మెంట్‌లు';
+
+  @override
+  String get maintenanceLog => 'నిర్వహణ లాగ్';
+
+  @override
+  String get allTransactions => 'అన్ని లావాదేవీలు';
+
+  @override
+  String get reports => 'నివేదికలు';
+
+  @override
+  String get netProfit => 'నికర లాభం';
+
+  @override
+  String get expenses => 'ఖర్చులు';
+
+  @override
+  String get outstandingDues => 'బకాయిలు';
+
+  @override
+  String get depositsIn => 'అందిన డిపాజిట్లు';
+
+  @override
+  String get depositsOut => 'తిరిగి ఇచ్చిన డిపాజిట్లు';
+
+  @override
+  String get incomeVsExpenses => 'ఆదాయం vs ఖర్చులు';
+
+  @override
+  String get incomeByCategory => 'వర్గం వారీగా ఆదాయం';
+
+  @override
+  String get expensesByCategory => 'వర్గం వారీగా ఖర్చులు';
+
+  @override
+  String get byProperty => 'ఆస్తి వారీగా';
+
+  @override
+  String get exportCsv => 'CSV ఎగుమతి';
+
+  @override
+  String get profitLossPdf => 'లాభ-నష్ట PDF';
+
+  @override
+  String get tenantStatements => 'అద్దెదారు స్టేట్‌మెంట్‌లు';
+
+  @override
+  String get thisMonth => 'ఈ నెల';
+
+  @override
+  String get lastMonth => 'గత నెల';
+
+  @override
+  String get thisYear => 'ఈ సంవత్సరం';
+
+  @override
+  String get lastYear => 'గత సంవత్సరం';
+
+  @override
+  String get last12Months => 'గత 12 నెలలు';
+
+  @override
+  String get customRange => 'కస్టమ్…';
+
+  @override
+  String get allProperties => 'అన్ని ఆస్తులు';
+
+  @override
+  String get logTask => 'పనిని నమోదు చేయి';
+
+  @override
+  String get documents => 'పత్రాలు';
+
+  @override
+  String get upload => 'అప్‌లోడ్';
+
+  @override
+  String get region => 'ప్రాంతం';
+
+  @override
+  String get upiIdForRent => 'అద్దె చెల్లింపులకు UPI ID';
+
+  @override
+  String get rentFrequency => 'అద్దె తరచుదనం';
+
+  @override
+  String get weekly => 'వారానికోసారి';
+
+  @override
+  String get fortnightly => 'పక్షానికోసారి';
+
+  @override
+  String get monthly => 'నెలవారీ';
+
+  @override
+  String get quarterly => 'త్రైమాసిక';
+
+  @override
+  String get yearly => 'వార్షిక';
+
+  @override
+  String get leaseTermMonths => 'లీజు వ్యవధి (నెలలు)';
+
+  @override
+  String get rentIncreasePercent => 'అద్దె పెంపు %';
+
+  @override
+  String get tenancyStarted => 'అద్దె ప్రారంభం';
+
+  @override
+  String get leaseRenewal => 'లీజు పునరుద్ధరణ';
+
+  @override
+  String get nextRentIncrease => 'తదుపరి అద్దె పెంపు';
+
+  @override
+  String get accountAndData => 'ఖాతా & డేటా';
+
+  @override
+  String get changePassword => 'పాస్‌వర్డ్ మార్చు';
+
+  @override
+  String get exportMyData => 'నా డేటాను ఎగుమతి చేయి';
+
+  @override
+  String get deleteAccount => 'ఖాతాను తొలగించు';
 }

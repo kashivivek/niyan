@@ -8,6 +8,7 @@ import 'package:myapp/services/auth_service.dart';
 import 'package:myapp/providers/theme_provider.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
 import 'package:myapp/l10n/generated/app_localizations.dart';
+import 'package:myapp/l10n/l10n_ext.dart';
 import 'package:myapp/widgets/feedback_dialog.dart';
 
 class MoreMenuScreen extends StatelessWidget {
@@ -31,6 +32,27 @@ class MoreMenuScreen extends StatelessWidget {
               if (user != null) _buildProfileHeader(context, user),
               const SizedBox(height: 28),
 
+              _buildSectionHeader(context.l10n?.rentals ?? 'Rentals'),
+              _buildMenuTile(
+                context,
+                context.l10n?.reportsAndStatements ?? 'Reports & Statements',
+                Icons.insights_rounded,
+                () => context.push('/reports'),
+              ),
+              _buildMenuTile(
+                context,
+                context.l10n?.maintenanceLog ?? 'Maintenance Log',
+                Icons.build_circle_outlined,
+                () => context.push('/maintenance'),
+              ),
+              _buildMenuTile(
+                context,
+                context.l10n?.allTransactions ?? 'All Transactions',
+                Icons.receipt_long_rounded,
+                () => context.push('/transactions'),
+              ),
+
+              const SizedBox(height: 24),
               _buildSectionHeader(AppLocalizations.of(context)?.appSettings ?? 'App Settings'),
               _buildMenuTile(
                 context,

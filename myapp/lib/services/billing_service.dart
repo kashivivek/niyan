@@ -8,6 +8,7 @@ import 'package:myapp/models/transaction_model.dart';
 import 'package:myapp/models/rent_status.dart';
 import 'package:myapp/models/invoice_model.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:flutter/material.dart';
 import 'package:rxdart/rxdart.dart';
 import 'dart:developer' as developer;
@@ -214,7 +215,7 @@ class BillingService {
                     ? '${tenant.name} (${r.title})'
                     : r.title,
                 subtitle: [
-                  '${isOverdue ? 'Overdue' : 'Due'}: ${DateFormat('d MMM yyyy').format(r.dueDate)}',
+                  '${isOverdue ? 'Overdue' : 'Due'}: ${AppFormat.date(r.dueDate)}',
                   if (prop != null) prop.name,
                   'Unit ${unit?.unitNumber ?? 'N/A'}',
                 ].join(' · '),

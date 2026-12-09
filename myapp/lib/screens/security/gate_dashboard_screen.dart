@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/visitor_model.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -231,7 +232,7 @@ class _GateDashboardScreenState extends State<GateDashboardScreen>
             children: [
               _StatTile(label: 'INSIDE', value: '$inside', icon: Icons.group_rounded, color: ThemeProvider.accentTeal),
               const SizedBox(width: 16),
-              _StatTile(label: 'TODAY', value: DateFormat('MMM d').format(DateTime.now()), icon: Icons.calendar_today_rounded, color: Theme.of(context).colorScheme.primary),
+              _StatTile(label: 'TODAY', value: AppFormat.shortDate(DateTime.now()), icon: Icons.calendar_today_rounded, color: Theme.of(context).colorScheme.primary),
             ],
           ),
         );

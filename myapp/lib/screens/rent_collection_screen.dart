@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:myapp/services/database_service.dart';
 import 'package:myapp/models/rent_record_model.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/tenant_model.dart'; // Import TenantModel
 
@@ -58,7 +59,7 @@ class RentCollectionScreen extends StatelessWidget {
                                 Text('Property: ${record.propertyId} - Unit: ${record.unitId}'),
                                 Text('Month: ${record.month}'),
                                 if (record.paymentDate != null)
-                                  Text('Payment Date: ${DateFormat.yMMMd().format(record.paymentDate!)}')
+                                  Text('Payment Date: ${AppFormat.date(record.paymentDate!)}')
                               ],
                             ),
                             trailing: Text(

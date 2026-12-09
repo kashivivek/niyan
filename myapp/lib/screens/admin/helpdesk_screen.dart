@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/ticket_model.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -176,7 +177,7 @@ class _TicketCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                DateFormat('MMM d, HH:mm').format(ticket.createdAt),
+                AppFormat.shortDateTime(ticket.createdAt),
                 style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500),
               ),
             ],

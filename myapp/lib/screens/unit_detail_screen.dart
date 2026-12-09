@@ -8,9 +8,14 @@ import 'package:myapp/models/transaction_model.dart';
 import 'package:myapp/models/tenancy_history_model.dart';
 import 'package:myapp/services/database_service.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
+import 'package:myapp/utils/rent_schedule.dart';
+import 'package:myapp/l10n/l10n_ext.dart';
 import 'package:myapp/providers/theme_provider.dart';
 import 'package:myapp/utils/currency_helper.dart';
 import 'package:myapp/widgets/transaction_actions.dart';
+import 'package:myapp/widgets/move_out_dialog.dart';
+import 'package:myapp/widgets/documents_section.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -40,6 +45,11 @@ class UnitDetailScreen extends StatelessWidget {
             title: Text('Unit ${currentUnit.unitNumber}'),
             actions: [
               IconButton(
+                tooltip: 'Maintenance',
+                icon: const Icon(Icons.build_circle_outlined),
+                onPressed: () => context.push('/maintenance?unitId=${currentUnit.id}'),
+              ),
+              IconButton(
                 icon: Icon(Icons.edit_outlined),
                 onPressed: () => context.push('/property/${currentUnit.propertyId}/unit/${currentUnit.id}/edit', extra: currentUnit),
               ),
@@ -59,6 +69,13 @@ class UnitDetailScreen extends StatelessWidget {
                 _buildTenantInfo(context, currentUnit, databaseService),
                 const SizedBox(height: 24),
                 _buildTenancyHistory(context, currentUnit, databaseService),
+                const SizedBox(height: 24),
+                DocumentsSection(
+                  key: ValueKey('docs_${currentUnit.id}'),
+                  ownerId: currentUnit.ownerId,
+                  propertyId: currentUnit.propertyId,
+                  unitId: currentUnit.id,
+                ),
                 const SizedBox(height: 24),
                 _UnitTransactionsSection(
                   unitId: currentUnit.id,
@@ -84,6 +101,9 @@ class UnitDetailScreen extends StatelessWidget {
   }
 
   Widget _buildUnitInfoCard(BuildContext context, UnitModel unit, String? currency) {
+    final pct = unit.rentIncreasePercent % 1 == 0
+        ? unit.rentIncreasePercent.toStringAsFixed(0)
+        : unit.rentIncreasePercent.toString();
     return Container(
       padding: EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -99,19 +119,82 @@ class UnitDetailScreen extends StatelessWidget {
             children: [
               _buildStatusBadge(unit.status),
               const Spacer(),
-              _buildInfoItem(Icons.payments_outlined, 'Monthly Rent', CurrencyHelper.format(unit.monthlyRent, currency)),
+              _buildInfoItem(Icons.payments_outlined, 'Rent', '${CurrencyHelper.format(unit.monthlyRent, currency)}${unit.rentFrequency.perLabel}'),
             ],
           ),
           const Divider(height: 32),
-          Row(
+          Wrap(
+            spacing: 24,
+            runSpacing: 16,
             children: [
-              _buildInfoItem(Icons.calendar_today_rounded, 'Rent Due Date', 'Day ${unit.rentDueDate}'),
-              const Spacer(),
-              _buildStatusBadge(unit.status),
+              _buildInfoItem(
+                Icons.calendar_today_rounded,
+                'Rent Due',
+                unit.rentFrequency.isDayBased
+                    ? unit.rentFrequency.label
+                    : '${unit.rentFrequency.label} \u00b7 day ${unit.rentDueDate}',
+              ),
+              _buildInfoItem(
+                Icons.event_repeat_rounded,
+                'Lease Term',
+                unit.leaseTermMonths > 0 ? '${unit.leaseTermMonths} months' : 'No fixed term',
+              ),
+              _buildInfoItem(
+                Icons.trending_up_rounded,
+                'Rent Increase',
+                unit.rentIncreasePercent > 0
+                    ? '$pct% every ${unit.rentIncreaseIntervalMonths} months'
+                    : 'Off',
+              ),
             ],
           ),
         ],
       ),
+    );
+  }
+
+  /// Start, next renewal and next increase for the current tenancy.
+  Widget _buildTenancyTimeline(BuildContext context, UnitModel unit, TenantModel tenant, String? currency) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final renewal = unit.leaseTermMonths > 0
+        ? RentSchedule.nextAnniversary(tenant.moveInDate, unit.leaseTermMonths, today.subtract(const Duration(days: 1)))
+        : null;
+    final increaseStart = tenant.rentTrackingStartDate ?? tenant.moveInDate;
+    final nextIncrease = unit.rentIncreasePercent > 0
+        ? RentSchedule.nextAnniversary(increaseStart, unit.rentIncreaseIntervalMonths, today.subtract(const Duration(days: 1)))
+        : null;
+    final newRent = unit.monthlyRent * (1 + unit.rentIncreasePercent / 100);
+
+    String inDays(DateTime d) {
+      final days = RentSchedule.daysBetween(today, d);
+      return days == 0 ? 'today' : 'in $days days';
+    }
+
+    Widget row(IconData icon, String label, String value, {Color? color}) => Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: color ?? Colors.grey.shade500),
+              const SizedBox(width: 10),
+              Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+              Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
+            ],
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(height: 28),
+        row(Icons.login_rounded, context.l10n?.tenancyStarted ?? 'Tenancy started', AppFormat.date(tenant.moveInDate)),
+        if (renewal != null)
+          row(Icons.event_repeat_rounded, context.l10n?.leaseRenewal ?? 'Lease renewal', '${AppFormat.date(renewal)} (${inDays(renewal)})',
+              color: RentSchedule.daysBetween(today, renewal) <= 30 ? Colors.orange.shade700 : null),
+        if (nextIncrease != null)
+          row(Icons.trending_up_rounded, context.l10n?.nextRentIncrease ?? 'Next rent increase',
+              '${AppFormat.date(nextIncrease)} \u2192 ${CurrencyHelper.format(newRent, currency)}'),
+      ],
     );
   }
 
@@ -174,7 +257,15 @@ class UnitDetailScreen extends StatelessWidget {
                   Text('Current Tenant', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
                   Text(CurrencyHelper.format(unit.monthlyRent, user?.currency), style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
                   TextButton(
-                    onPressed: () => _confirmMoveOut(context, databaseService, unit, tenant),
+                    onPressed: () => confirmMoveOut(
+                      context: context,
+                      databaseService: databaseService,
+                      tenant: tenant,
+                      unitLabel: 'Unit ${unit.unitNumber}',
+                      unitId: unit.id,
+                      propertyId: unit.propertyId,
+                      currency: user?.currency,
+                    ),
                     child: const Text('Move Out', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
                   ),
                 ],
@@ -204,6 +295,7 @@ class UnitDetailScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              _buildTenancyTimeline(context, unit, tenant, user?.currency),
             ],
           ),
         );
@@ -346,7 +438,7 @@ class UnitDetailScreen extends StatelessWidget {
                   child: ListTile(
                     leading: Icon(Icons.history_rounded, color: Colors.grey),
                     title: Text(tenantName),
-                    subtitle: Text('${DateFormat('MMM yyyy').format(h.startDate)} - ${DateFormat('MMM yyyy').format(h.endDate!)}'),
+                    subtitle: Text('${AppFormat.monthYear(h.startDate)} - ${AppFormat.monthYear(h.endDate!)}'),
                   ),
                 );
               },
@@ -354,26 +446,6 @@ class UnitDetailScreen extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-
-  void _confirmMoveOut(BuildContext context, DatabaseService databaseService, UnitModel unit, TenantModel tenant) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirm Move Out'),
-        content: Text('Are you sure you want to mark ${tenant.name} as moved out from Unit ${unit.unitNumber}?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () async {
-              await databaseService.unassignTenantFromUnit(unitId: unit.id, tenantId: tenant.id, propertyId: unit.propertyId, ownerId: unit.ownerId);
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Move Out', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
     );
   }
 
@@ -402,18 +474,21 @@ class UnitDetailScreen extends StatelessWidget {
     DatabaseService databaseService,
     String? currency,
   ) {
-    final moveIn = tenant.moveInDate;
+    final moveIn = DateTime(tenant.moveInDate.year, tenant.moveInDate.month, tenant.moveInDate.day);
     final dueDay = unit.rentDueDate;
-    
-    // Calculate first due date after move-in date
-    DateTime nextDue;
-    if (moveIn.day < dueDay) {
-      nextDue = DateTime(moveIn.year, moveIn.month, dueDay);
-    } else {
-      nextDue = DateTime(moveIn.year, moveIn.month + 1, dueDay);
-    }
-    
-    final daysDiff = nextDue.difference(moveIn).inDays;
+    final isMonthly = unit.rentFrequency == RentFrequency.monthly;
+
+    // First regular due date on or after move-in (due day clamped to short months).
+    final nextDue = RentSchedule.dueDates(
+      frequency: RentFrequency.monthly,
+      anchor: moveIn,
+      dueDay: dueDay,
+      from: moveIn,
+      until: RentSchedule.addMonths(moveIn, 2),
+    ).first;
+
+    // Proration only applies to monthly rent; moving in on the due day needs none.
+    final daysDiff = isMonthly ? RentSchedule.daysBetween(moveIn, nextDue) : 0;
     final daysInMonth = DateTime(moveIn.year, moveIn.month + 1, 0).day;
     final dailyRate = unit.monthlyRent / daysInMonth;
     final calculatedProrated = dailyRate * daysDiff;
@@ -442,9 +517,11 @@ class UnitDetailScreen extends StatelessWidget {
                   children: [
                     Text('Unit Number: ${unit.unitNumber}', style: TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
-                    Text('Move-In Date: ${DateFormat('MMM dd, yyyy').format(moveIn)}'),
-                    Text('Monthly Rent: ${CurrencyHelper.format(unit.monthlyRent, currency)}'),
-                    Text('Rent Due Day: Day $dueDay of the month'),
+                    Text('Move-In Date: ${AppFormat.date(moveIn)}'),
+                    Text('Rent: ${CurrencyHelper.format(unit.monthlyRent, currency)}${unit.rentFrequency.perLabel}'),
+                    Text(isMonthly
+                        ? 'Rent Due Day: Day $dueDay of the month'
+                        : 'Rent due ${unit.rentFrequency.label.toLowerCase()}, starting ${AppFormat.date(moveIn)}'),
                     const Divider(height: 24),
                     if (daysDiff > 0) ...[
                       Row(
@@ -467,7 +544,7 @@ class UnitDetailScreen extends StatelessWidget {
                       ),
                       if (applyProration) ...[
                         const SizedBox(height: 8),
-                        Text('Prorated Period: ${DateFormat('MMM dd').format(moveIn)} to ${DateFormat('MMM dd').format(nextDue)} ($daysDiff days)'),
+                        Text('Prorated Period: ${AppFormat.shortDate(moveIn)} to ${AppFormat.shortDate(nextDue)} ($daysDiff days)'),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: amountController,
@@ -481,7 +558,7 @@ class UnitDetailScreen extends StatelessWidget {
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Prorated Due Date', style: TextStyle(fontSize: 14)),
-                          subtitle: Text(DateFormat('MMM dd, yyyy').format(proratedDueDate)),
+                          subtitle: Text(AppFormat.date(proratedDueDate)),
                           trailing: Icon(Icons.calendar_today, size: 18),
                           onTap: () async {
                             final picked = await showDatePicker(
@@ -499,9 +576,11 @@ class UnitDetailScreen extends StatelessWidget {
                         ),
                       ],
                     ] else ...[
-                      const Text(
-                        'Move-in date is on the rent due day. No proration needed; full monthly rent will start immediately.',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      Text(
+                        isMonthly
+                            ? 'Move-in date is on the rent due day. No proration needed; full rent starts immediately.'
+                            : 'Full rent starts on the move-in date and repeats ${unit.rentFrequency.label.toLowerCase()}.',
+                        style: const TextStyle(color: Colors.grey, fontSize: 13),
                       ),
                     ],
                   ],
@@ -627,7 +706,7 @@ class _UnitTransactionsSectionState extends State<_UnitTransactionsSection> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(tx.description, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                            Text(DateFormat('MMM dd, yyyy').format(tx.date), style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: 12)),
+                            Text(AppFormat.date(tx.date), style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: 12)),
                           ],
                         ),
                       ),

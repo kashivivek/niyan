@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/visitor_model.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -344,7 +345,7 @@ class _VisitorPreApproveScreenState extends State<VisitorPreApproveScreen> {
             Expanded(
               child: Text(
                 value != null
-                    ? DateFormat('d MMM yyyy, h:mm a').format(value)
+                    ? AppFormat.dateTime(value)
                     : label,
                 style: GoogleFonts.inter(
                   fontSize: 14,
@@ -579,7 +580,7 @@ class _QrPassScreen extends StatelessWidget {
                                       size: 16, color: Colors.orange.shade600),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'Expected ${DateFormat('d MMM, h:mm a').format(expectedAt!)}',
+                                    'Expected ${AppFormat.shortDateTime(expectedAt!)}',
                                     style: GoogleFonts.inter(
                                         fontSize: 12,
                                         color: Colors.orange.shade700),
