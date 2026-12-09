@@ -10,6 +10,9 @@ import 'package:myapp/screens/property_detail_screen.dart';
 import 'package:myapp/screens/unit_detail_screen.dart';
 import 'package:myapp/screens/tenant_detail_screen.dart';
 import 'package:myapp/screens/all_transactions_screen.dart';
+import 'package:myapp/screens/reports_screen.dart';
+import 'package:myapp/screens/maintenance_screen.dart';
+import 'package:myapp/screens/account_security_screen.dart';
 import 'package:myapp/screens/dashboard_screen.dart';
 import 'package:myapp/screens/property_list_screen.dart';
 import 'package:myapp/screens/tenant_list_screen.dart';
@@ -237,6 +240,15 @@ class AppRouter {
             path: '/transactions',
             builder: (context, state) => const AllTransactionsScreen(),
           ),
+          GoRoute(
+            path: '/reports',
+            builder: (context, state) => const ReportsScreen(),
+          ),
+          GoRoute(
+            path: '/maintenance',
+            builder: (context, state) =>
+                MaintenanceScreen(unitId: state.uri.queryParameters['unitId']),
+          ),
           // Phase 1: Financial & Billing
           GoRoute(
             path: '/invoices',
@@ -374,7 +386,7 @@ class AppRouter {
           ),
           GoRoute(
             path: '/settings/account_security',
-            builder: (context, state) => const _PlaceholderScreen(title: 'Account Security'),
+            builder: (context, state) => const AccountSecurityScreen(),
           ),
 
           GoRoute(

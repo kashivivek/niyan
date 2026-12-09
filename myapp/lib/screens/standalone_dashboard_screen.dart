@@ -11,6 +11,7 @@ import 'package:myapp/screens/all_transactions_screen.dart';
 import 'package:myapp/utils/currency_helper.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:myapp/models/action_item_model.dart';
 import 'package:myapp/services/notification_service.dart';
@@ -32,16 +33,10 @@ Map<String, dynamic> _calculateSummary(Map<String, dynamic> data) {
   final records = data['records'] as List<RentRecordModel>;
 
   final occupiedUnits = units.where((unit) => unit.isOccupied).length;
-  final unitMap = {for (var unit in units) unit.id: unit};
 
   final pendingTotal = records
       .where((r) => r.status != RentStatus.paid)
-      .fold<double>(0, (sum, r) {
-        // For partially paid records, only the remaining balance is pending.
-        if (r.paidAmount > 0) return sum + r.outstanding;
-        final liveRent = unitMap[r.unitId]?.monthlyRent ?? r.amount;
-        return sum + (liveRent > 0 ? liveRent : r.amount);
-      });
+      .fold<double>(0, (sum, r) => sum + r.outstanding);
 
   final collectedTotal = records.fold<double>(0, (sum, r) {
     // Legacy fully-paid records may not have paidAmount set, so fall back to amount.
@@ -391,7 +386,7 @@ class _StandaloneDashboardScreenState extends State<StandaloneDashboardScreen> {
               CurrencyHelper.formatNoDecimal(data['collectedTotal'] as double, user.currency), 
               Icons.account_balance_wallet_rounded, 
               Colors.purple,
-              onTap: () => context.push('/transactions'),
+              onTap: () => context.push('/reports'),
             ),
           ],
         );
@@ -454,6 +449,18 @@ class _ActionCenterList extends StatefulWidget {
 class _ActionCenterListState extends State<_ActionCenterList> {
   final Set<String> _selectedKeys = {};
   bool _isProcessing = false;
+  // Kept across rebuilds so ticking a checkbox doesn't re-open every Firestore listener.
+  late Stream<List<ActionItem>> _itemsStream = _buildStream();
+
+  Stream<List<ActionItem>> _buildStream() => widget.databaseService
+      .getActionItems(widget.user.uid)
+      .debounceTime(const Duration(milliseconds: 300));
+
+  @override
+  void didUpdateWidget(covariant _ActionCenterList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.user.uid != widget.user.uid) _itemsStream = _buildStream();
+  }
 
   String _itemKey(ActionItem item) => item.rentRecordId ?? '${item.tenant.id}_${item.month}';
 
@@ -464,12 +471,21 @@ class _ActionCenterListState extends State<_ActionCenterList> {
     final Map<String, DateTime> selectedDates = {
       for (var item in selected) _itemKey(item): DateTime.now()
     };
+    // Every due is ticked by default; untick months that weren't received.
+    final Set<String> checkedRecordIds = {
+      for (var item in selected) ...item.rentRecordIds
+    };
+    final currency = widget.user.currency;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final total = selected
+                .expand((item) => item.records)
+                .where((r) => checkedRecordIds.contains(r.id))
+                .fold<double>(0, (sum, r) => sum + r.outstanding);
             return AlertDialog(
               backgroundColor: Theme.of(context).cardColor,
               title: Text('Mark as Received', style: GoogleFonts.outfit(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
@@ -479,7 +495,7 @@ class _ActionCenterListState extends State<_ActionCenterList> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Select date received for each payment:', style: GoogleFonts.inter(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
+                    Text('Tick the dues received and set the date received:', style: GoogleFonts.inter(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 12),
                     Flexible(
                       child: ListView.separated(
@@ -497,7 +513,10 @@ class _ActionCenterListState extends State<_ActionCenterList> {
                               border: Border.all(color: Colors.grey.shade300),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Expanded(
@@ -529,7 +548,7 @@ class _ActionCenterListState extends State<_ActionCenterList> {
                                     ),
                                     child: Row(
                                       children: [
-                                        Text(DateFormat('MMM d').format(selectedDates[key]!), style: GoogleFonts.inter(fontSize: 12, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
+                                        Text(AppFormat.shortDate(selectedDates[key]!), style: GoogleFonts.inter(fontSize: 12, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
                                         const SizedBox(width: 4),
                                         Icon(Icons.calendar_today_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
                                       ],
@@ -538,10 +557,29 @@ class _ActionCenterListState extends State<_ActionCenterList> {
                                 ),
                               ],
                             ),
+                                ...item.records.map((r) => CheckboxListTile(
+                                      dense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      controlAffinity: ListTileControlAffinity.leading,
+                                      value: checkedRecordIds.contains(r.id),
+                                      onChanged: (v) => setDialogState(() {
+                                        if (v == true) {
+                                          checkedRecordIds.add(r.id);
+                                        } else {
+                                          checkedRecordIds.remove(r.id);
+                                        }
+                                      }),
+                                      title: Text('${r.title} · ${AppFormat.monthYear(r.dueDate)}', style: GoogleFonts.inter(fontSize: 13)),
+                                      secondary: Text(CurrencyHelper.format(r.outstanding, currency), style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600)),
+                                    )),
+                              ],
+                            ),
                           );
                         },
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    Text('Total: ${CurrencyHelper.format(total, currency)}', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
                   ],
                 ),
               ),
@@ -551,7 +589,7 @@ class _ActionCenterListState extends State<_ActionCenterList> {
                   child: const Text('Cancel'),
                 ),
                 ElevatedButton(
-                  onPressed: () => Navigator.pop(context, true),
+                  onPressed: checkedRecordIds.isEmpty ? null : () => Navigator.pop(context, true),
                   child: const Text('Confirm'),
                 ),
               ],
@@ -564,51 +602,36 @@ class _ActionCenterListState extends State<_ActionCenterList> {
     if (confirmed != true) return;
 
     setState(() => _isProcessing = true);
-    int success = 0;
-    for (final item in selected) {
-      try {
-        final paymentDate = selectedDates[_itemKey(item)] ?? DateTime.now();
-        final ids = item.rentRecordIds.isNotEmpty
-            ? item.rentRecordIds
-            : (item.rentRecordId != null ? [item.rentRecordId!] : <String>[]);
-        if (ids.isNotEmpty) {
-          await widget.databaseService.recordRentPaymentForIds(
-            rentRecordIds: ids,
-            ownerId: widget.user.uid,
-            paymentDate: paymentDate,
-          );
-        } else {
-          await widget.databaseService.recordTransaction(
-            propertyId: item.propertyId,
-            unitId: item.unitId,
-            tenantId: item.tenant.id,
-            amount: item.amount,
-            description: 'Rent for ${item.month}',
-            type: 'income',
-            month: item.month,
-            date: paymentDate,
-          );
-        }
-        success++;
-      } catch (e) {
-        developer.log('Error recording payment', error: e);
-      }
-    }
-    if (mounted) {
-      setState(() {
-        _selectedKeys.clear();
-        _isProcessing = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$success payment(s) recorded successfully!')),
+    final paymentDates = <String, DateTime>{
+      for (final item in selected)
+        for (final id in item.rentRecordIds.where(checkedRecordIds.contains))
+          id: selectedDates[_itemKey(item)] ?? DateTime.now(),
+    };
+    String message;
+    try {
+      final count = await widget.databaseService.recordRentPaymentForIds(
+        paymentDates: paymentDates,
+        ownerId: widget.user.uid,
       );
+      message = '$count due(s) marked as received.';
+    } on TimeoutException {
+      message = 'Saved. It will finish syncing when the connection improves.';
+    } catch (e) {
+      developer.log('Error recording payment', error: e);
+      message = 'Could not mark dues as received: $e';
     }
+    if (!mounted) return;
+    setState(() {
+      _selectedKeys.clear();
+      _isProcessing = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<ActionItem>>(
-      stream: widget.databaseService.getActionItems(widget.user.uid).debounceTime(const Duration(milliseconds: 300)),
+      stream: _itemsStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Text('Unable to load rent dues: ${snapshot.error}');

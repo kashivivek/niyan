@@ -5,11 +5,14 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:myapp/models/action_item_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:developer' as developer;
+import 'dart:ui' show Color;
 
 // NOTE: We avoid importing dart:html directly as it breaks mobile builds.
 // For web notifications, we would ideally use a conditional import or a plugin that supports all platforms.
 
 import 'package:universal_html/html.dart' as html;
+
+const _brandColor = Color(0xFF45A9A2);
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -31,7 +34,7 @@ class NotificationService {
     tz.initializeTimeZones();
 
     const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_stat_niyan');
 
     const DarwinInitializationSettings initializationSettingsIOS = DarwinInitializationSettings(
       requestAlertPermission: false,
@@ -105,6 +108,67 @@ class NotificationService {
     }
   }
 
+  // Rent reminders use ids below this; maintenance reminders use ids above it.
+  static const int _maintenanceIdBase = 100000;
+
+  Future<void> _cancelRentReminders() async {
+    if (kIsWeb || !_isInitialized) return;
+    try {
+      final pending = await _flutterLocalNotificationsPlugin.pendingNotificationRequests();
+      for (final p in pending.where((p) => p.id < _maintenanceIdBase)) {
+        await _flutterLocalNotificationsPlugin.cancel(id: p.id);
+      }
+    } catch (e) {
+      developer.log('Failed to cancel rent reminders', error: e);
+    }
+  }
+
+  int _maintenanceNotificationId(String maintenanceId) =>
+      _maintenanceIdBase + (maintenanceId.hashCode & 0x7FFFF);
+
+  /// One-off local reminder for a maintenance task at [when] (local time).
+  Future<void> scheduleMaintenanceReminder({
+    required String maintenanceId,
+    required String title,
+    required String body,
+    required DateTime when,
+  }) async {
+    if (kIsWeb || !_isInitialized) return;
+    await cancelMaintenanceReminder(maintenanceId);
+    if (!when.isAfter(DateTime.now())) return;
+    try {
+      await _flutterLocalNotificationsPlugin.zonedSchedule(
+        id: _maintenanceNotificationId(maintenanceId),
+        title: title,
+        body: body,
+        scheduledDate: tz.TZDateTime.from(when, tz.local),
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'maintenance_reminders_channel',
+            'Maintenance Reminders',
+            channelDescription: 'Reminders for property maintenance tasks.',
+            importance: Importance.high,
+            priority: Priority.high,
+            color: _brandColor,
+          ),
+          iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } catch (e) {
+      developer.log('Failed to schedule maintenance reminder', error: e);
+    }
+  }
+
+  Future<void> cancelMaintenanceReminder(String maintenanceId) async {
+    if (kIsWeb || !_isInitialized) return;
+    try {
+      await _flutterLocalNotificationsPlugin.cancel(id: _maintenanceNotificationId(maintenanceId));
+    } catch (e) {
+      developer.log('Failed to cancel maintenance reminder', error: e);
+    }
+  }
+
   Future<void> showImmediateNotification(String title, String body) async {
     developer.log('Showing immediate notification: $title - $body');
     if (kIsWeb) {
@@ -136,6 +200,7 @@ class NotificationService {
           channelDescription: 'Confirmations and immediate alerts',
           importance: Importance.max,
           priority: Priority.high,
+          color: _brandColor,
         ),
         iOS: DarwinNotificationDetails(),
       ),
@@ -203,7 +268,7 @@ class NotificationService {
   Future<void> scheduleRentReminders(List<ActionItem> actionItems, String timeStr, String timezoneStr, String frequency, {String? ownerId}) async {
     if (kIsWeb) return;
 
-    await cancelAllNotifications(); // Clear existing
+    await _cancelRentReminders();
     if (actionItems.isEmpty) return;
 
     // Parse timeStr e.g. "09:00"
@@ -260,6 +325,7 @@ class NotificationService {
               importance: Importance.max,
               priority: Priority.high,
               showWhen: true,
+              color: _brandColor,
             ),
             iOS: DarwinNotificationDetails(
               presentAlert: true,

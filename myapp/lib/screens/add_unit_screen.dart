@@ -9,6 +9,9 @@ import '../models/property_model.dart';
 import 'package:myapp/widgets/responsive_centered.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
 import 'package:myapp/utils/currency_helper.dart';
+import 'package:myapp/utils/app_format.dart';
+import 'package:myapp/utils/rent_schedule.dart';
+import 'package:myapp/widgets/rent_terms_editor.dart';
 
 class AddUnitScreen extends StatefulWidget {
   final String propertyId;
@@ -27,12 +30,21 @@ class _AddUnitScreenState extends State<AddUnitScreen> {
   final _sqftController = TextEditingController();
   int _bedrooms = 1;
   int _bathrooms = 1;
-  int _rentDueDate = 1;
+  RentTerms? _terms;
+
+  RentTerms _initialTerms(UserModel? user) => RentTerms(
+        frequency: RentSchedule.defaultForRegion(user?.region ?? AppFormat.region),
+        dueDay: 1,
+        leaseTermMonths: 12,
+        increasePercent: 5,
+        increaseIntervalMonths: 12,
+      );
 
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
       final ownerId = context.read<AuthService>().currentUser?.uid;
       if (ownerId == null) return;
+      final terms = _terms ?? _initialTerms(context.read<UserModel?>());
 
       final appMode = context.read<AppModeProvider>();
       final newUnit = UnitModel(
@@ -44,7 +56,11 @@ class _AddUnitScreenState extends State<AddUnitScreen> {
         sqft: int.tryParse(_sqftController.text) ?? 0,
         bedrooms: _bedrooms,
         bathrooms: _bathrooms,
-        rentDueDate: _rentDueDate,
+        rentDueDate: terms.dueDay,
+        rentFrequency: terms.frequency,
+        leaseTermMonths: terms.leaseTermMonths,
+        rentIncreasePercent: terms.increasePercent,
+        rentIncreaseIntervalMonths: terms.increaseIntervalMonths,
         societyId: appMode.isSocietyMode ? appMode.activeSociety?.id : widget.property?.societyId,
       );
 
@@ -87,9 +103,21 @@ class _AddUnitScreenState extends State<AddUnitScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _monthlyRentController,
-                  decoration: InputDecoration(labelText: 'Monthly Rent', border: const OutlineInputBorder(), prefixText: '$currencySymbol '),
-                  keyboardType: TextInputType.number,
-                  validator: (value) => value!.isEmpty ? 'Required' : null,
+                  decoration: InputDecoration(
+                    labelText: 'Rent Amount (${(_terms ?? _initialTerms(user)).frequency.perLabel.substring(1)})',
+                    border: const OutlineInputBorder(),
+                    prefixText: '$currencySymbol ',
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (value) {
+                    final n = double.tryParse(value ?? '');
+                    return (n == null || n <= 0) ? 'Enter a valid amount' : null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                RentTermsEditor(
+                  initial: _terms ?? _initialTerms(user),
+                  onChanged: (t) => setState(() => _terms = t),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -133,16 +161,6 @@ class _AddUnitScreenState extends State<AddUnitScreen> {
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 24),
-                const Text('Rent Due Date (Day of Month)', style: TextStyle(fontWeight: FontWeight.bold)),
-                Slider(
-                  value: _rentDueDate.toDouble(),
-                  min: 1,
-                  max: 31,
-                  divisions: 30,
-                  label: _rentDueDate.toString(),
-                  onChanged: (v) => setState(() => _rentDueDate = v.round()),
                 ),
                 const SizedBox(height: 32),
                 ElevatedButton(

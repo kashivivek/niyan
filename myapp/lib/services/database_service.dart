@@ -12,10 +12,14 @@ import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/detailed_tenancy_history_model.dart';
 import 'package:myapp/models/rent_record_model.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
+import 'package:myapp/utils/rent_schedule.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:myapp/models/action_item_model.dart';
 import 'package:myapp/models/notification_model.dart';
 import 'package:myapp/models/rent_status.dart';
+import 'package:myapp/models/move_out_summary.dart';
+import 'package:myapp/models/tx_category.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class DatabaseService {
@@ -78,27 +82,6 @@ class DatabaseService {
     await batch.commit();
   }
 
-  static double _effectiveRentAmountForRecord({
-    required RentRecordModel record,
-    required UnitModel? unit,
-    required TenantModel? tenant,
-  }) {
-    if (record.status == RentStatus.paid) {
-      return record.amount;
-    }
-
-    final liveRent = unit?.monthlyRent ?? tenant?.rentAmount ?? record.amount;
-    final hasRecurringRentTitle = record.title == 'Monthly Rent' ||
-        record.title == 'Prorated Rent' ||
-        record.title.contains('Rent');
-
-    if (hasRecurringRentTitle && liveRent > 0) {
-      return liveRent;
-    }
-
-    return record.amount;
-  }
-
   static List<ActionItem> buildActionItems({
     required List<RentRecordModel> records,
     required List<TenantModel> tenants,
@@ -156,31 +139,23 @@ class DatabaseService {
           final property = propertyMap[resolvedPropertyId];
           final resolvedUnit = unitMap[resolvedUnitId];
       final isOverdue = recordGroup.any((record) => today.isAfter(record.dueDate));
-      final totalAmount = recordGroup.fold<double>(0, (sum, record) {
-        // Partial payments are tracked against the billed amount, so show the
-        // remaining balance rather than the (possibly higher) live rent.
-        if (record.paidAmount > 0) {
-          return sum + record.outstanding;
-        }
-        final effectiveAmount = _effectiveRentAmountForRecord(
-          record: record,
-          unit: unitMap[record.unitId] ?? resolvedUnit,
-          tenant: tenantMap[resolvedTenantId],
-        );
-        return sum + effectiveAmount;
-      });
+      // Use each record's own balance so what is shown is exactly what gets
+      // recorded when marked paid (rent changes are synced into the records).
+      final totalAmount = recordGroup.fold<double>(
+          0, (sum, record) => sum + record.outstanding);
 
-      final months = recordGroup
-          .map((record) => DateFormat('MMM yyyy').format(record.dueDate))
-          .toSet()
-          .toList()
-        ..sort((a, b) => DateFormat('MMM yyyy').parse(a).compareTo(DateFormat('MMM yyyy').parse(b)));
+      // recordGroup is already sorted by due date, so labels come out in order.
+      final months = <String>[];
+      for (final record in recordGroup) {
+        final label = AppFormat.monthYear(record.dueDate);
+        if (!months.contains(label)) months.add(label);
+      }
 
       return ActionItem(
         tenant: tenant,
         title: tenant.name,
         subtitle: [
-          '${isOverdue ? 'Overdue' : 'Due'}: ${DateFormat('d MMM yyyy').format(firstRecord.dueDate)}${recordGroup.length > 1 ? ' → ${DateFormat('d MMM yyyy').format(recordGroup.last.dueDate)}' : ''}',
+          '${isOverdue ? 'Overdue' : 'Due'}: ${AppFormat.date(firstRecord.dueDate)}${recordGroup.length > 1 ? ' → ${AppFormat.date(recordGroup.last.dueDate)}' : ''}',
           if (property != null) property.name,
           'Unit ${resolvedUnit?.unitNumber ?? 'N/A'}',
         ].join(' · '),
@@ -194,6 +169,7 @@ class DatabaseService {
         rentRecordIds: recordGroup.map((record) => record.id).toList(),
         propertyId: resolvedPropertyId,
         unitId: resolvedUnitId,
+        records: List.unmodifiable(recordGroup),
       );
     }).toList()
       ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
@@ -220,6 +196,11 @@ class DatabaseService {
       return UserModel.fromFirestore(doc);
     }
     return null;
+  }
+
+  // copyWith can't clear a field, so the UPI ID is written directly.
+  Future<void> updateUpiId(String uid, String? upiId) {
+    return _db.collection('users').doc(uid).update({'upiId': upiId});
   }
 
   // Properties
@@ -448,13 +429,51 @@ class DatabaseService {
         .add(newUnit.toFirestore());
   }
 
-  Future<void> updateUnit(UnitModel unit) {
-    return _db
+  Future<void> updateUnit(UnitModel unit) async {
+    await _db
         .collection('properties')
         .doc(unit.propertyId)
         .collection('units')
         .doc(unit.id)
         .update(unit.toFirestore());
+    await _syncPendingRentAmounts(
+        propertyId: unit.propertyId, unitId: unit.id, newRent: unit.monthlyRent);
+  }
+
+  /// Applies a rent change to this unit's untouched Monthly Rent dues for the
+  /// current and future months. Past months stay at the rate they were billed.
+  Future<void> _syncPendingRentAmounts({
+    required String propertyId,
+    required String unitId,
+    required double newRent,
+  }) async {
+    if (newRent <= 0) return;
+    try {
+      final now = DateTime.now();
+      final currentMonthStart = DateTime(now.year, now.month, 1);
+      final snap = await _db
+          .collection('rentRecords')
+          .where('propertyId', isEqualTo: propertyId)
+          .where('unitId', isEqualTo: unitId)
+          .get();
+      final batch = _db.batch();
+      var hasChanges = false;
+      for (final doc in snap.docs) {
+        final r = RentRecordModel.fromFirestore(doc);
+        if (!RentSchedule.isRecurringRentTitle(r.title) ||
+            r.status != RentStatus.pending ||
+            r.paidAmount > 0 ||
+            r.dueDate.isBefore(currentMonthStart) ||
+            r.amount == newRent) {
+          continue;
+        }
+        batch.update(doc.reference, {'amount': newRent});
+        hasChanges = true;
+      }
+      if (hasChanges) await batch.commit();
+    } catch (e) {
+      developer.log('Rent sync after rent change failed: $e');
+    }
   }
 
   Future<void> deleteUnit(String id, String propertyId) async {
@@ -481,13 +500,13 @@ class DatabaseService {
 
   // Tenants
   Stream<List<RentRecordModel>> getRentRecordsForTenant(String tenantId) {
-    return _db
-        .collection('rentRecords')
-        .where('tenantId', isEqualTo: tenantId)
-        .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => RentRecordModel.fromFirestore(doc))
-            .toList());
+    // A tenantId-only query can't satisfy the security rules (they need
+    // ownerId or propertyId), so reuse the rules-valid per-property streams.
+    return getAllRentRecords(currentOwnerId).map((records) {
+      final list = records.where((r) => r.tenantId == tenantId).toList()
+        ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
+      return list;
+    });
   }
 
   Stream<List<RentRecordModel>> getAllRentRecords(String ownerId) {
@@ -736,15 +755,14 @@ class DatabaseService {
       developer.log('Annual rent increase check failed (non-critical): $e');
     }
 
-    // We check Current Month, Previous Month (for overdue), and Next Month (if close)
-    final monthsToCheck = [
-      DateTime(now.year, now.month - 1, 1),
-      DateTime(now.year, now.month, 1),
-      DateTime(now.year, now.month + 1, 1),
-    ];
-
-    final batch = _db.batch();
-    bool hasChanges = false;
+    // Continue each tenant's ledger from their latest rent month so months are
+    // not skipped when the app isn't opened for a while (bounded look-back).
+    final lookbackLimit = DateTime(now.year, now.month - 12, 1);
+    final horizon = today.add(const Duration(days: 7)); // dues appear 7 days early
+    final currentMonthStart = DateTime(now.year, now.month, 1);
+    final toCreate = <RentRecordModel>[];
+    final rentFixes = _db.batch();
+    var hasRentFixes = false;
 
     for (final unit in units) {
       final tenantId = unit.currentTenantId;
@@ -752,82 +770,127 @@ class DatabaseService {
       final tenant = tenantMap[tenantId];
       if (tenant == null || tenant.status != TenantStatus.active) continue;
 
-      for (final monthDate in monthsToCheck) {
-        final monthStr = DateFormat('yyyy-MM').format(monthDate);
+      final trackingStartDate =
+          tenant.rentTrackingStartDate ?? tenant.moveInDate;
+      final frequency = unit.rentFrequency;
 
-        final trackingStartDate =
-            tenant.rentTrackingStartDate ?? tenant.moveInDate;
+      // Query by propertyId so co-owners pass the security rules and see the
+      // same records as the primary owner (records store the primary ownerId).
+      final existingSnap = await _db
+          .collection('rentRecords')
+          .where('propertyId', isEqualTo: unit.propertyId)
+          .where('unitId', isEqualTo: unit.id)
+          .get();
+      final existingRecords = existingSnap.docs
+          .map((doc) => RentRecordModel.fromFirestore(doc))
+          .toList();
+      final coveredKeys = existingRecords
+          .where((r) =>
+              r.tenantId == tenant.id &&
+              RentSchedule.isRecurringRentTitle(r.title))
+          .map((r) => r.periodKey)
+          .toSet();
+      // A prorated stub covers the days before its own due date only.
+      final proratedDueDates = existingRecords
+          .where((r) => r.tenantId == tenant.id && r.title == 'Prorated Rent')
+          .map((r) => r.dueDate)
+          .toList();
 
-        // Skip if month is before tracking start month
-        final trackingStartMonth =
-            DateTime(trackingStartDate.year, trackingStartDate.month, 1);
-        if (monthDate.isBefore(trackingStartMonth)) continue;
+      // Older versions could create a second rent record for the same period
+      // (e.g. when a co-owner opened the app), so a paid period reappeared as
+      // due. Remove only untouched duplicate copies.
+      final duplicateIds = duplicateMonthlyRentIds(
+          existingRecords.where((r) => r.tenantId == tenant.id).toList());
+      for (final id in duplicateIds) {
+        rentFixes.delete(_db.collection('rentRecords').doc(id));
+        hasRentFixes = true;
+      }
 
-        final daysInMonth =
-            DateUtils.getDaysInMonth(monthDate.year, monthDate.month);
-        final dueDay = unit.rentDueDate;
-        final clampedDay =
-            (dueDay > daysInMonth) ? daysInMonth : (dueDay <= 0 ? 1 : dueDay);
-        final dueDate = DateTime(monthDate.year, monthDate.month, clampedDay);
-
-        // Skip standard rent for tracking start month if the due date is before tracking start date
-        if (monthDate.year == trackingStartDate.year &&
-            monthDate.month == trackingStartDate.month) {
-          if (dueDate.isBefore(trackingStartDate)) {
-            developer.log(
-                'Skipping standard rent for $monthStr because due date $dueDate is before tracking start date $trackingStartDate');
-            continue;
-          }
+      // Heal current/future dues still carrying an outdated rent amount.
+      for (final r in existingRecords) {
+        if (RentSchedule.isRecurringRentTitle(r.title) &&
+            !duplicateIds.contains(r.id) &&
+            r.status == RentStatus.pending &&
+            r.paidAmount == 0 &&
+            !r.dueDate.isBefore(currentMonthStart) &&
+            unit.monthlyRent > 0 &&
+            r.amount != unit.monthlyRent) {
+          rentFixes.update(_db.collection('rentRecords').doc(r.id),
+              {'amount': unit.monthlyRent});
+          hasRentFixes = true;
         }
+      }
 
-        // Logic: 7 days before due date, we ensure the record exists
-        if (today.add(const Duration(days: 7)).isAfter(dueDate) ||
-            today.isAfter(dueDate)) {
-          final query = await _db
-              .collection('rentRecords')
-              .where('unitId', isEqualTo: unit.id)
-              .where('tenantId', isEqualTo: tenant.id)
-              .where('month', isEqualTo: monthStr)
-              .where('ownerId', isEqualTo: ownerId)
-              .get();
-
-          // Do not generate standard rent if any rent record (Monthly Rent or Prorated Rent) already exists for this month
-          final hasRentRecord = query.docs.any((doc) {
-            final t = doc.data()['title'] as String?;
-            return t == 'Monthly Rent' || t == 'Prorated Rent';
-          });
-
-          if (!hasRentRecord) {
-            developer
-                .log('Creating rent record for ${tenant.name} - $monthStr');
-            // Deterministic ID so concurrent generation runs (e.g. phone + web
-            // open at once) converge on a single doc instead of duplicating.
-            final ref = _db
-                .collection('rentRecords')
-                .doc('rent_${ownerId}_${unit.id}_${tenant.id}_$monthStr');
-            final record = RentRecordModel(
-              id: ref.id,
-              tenantId: tenant.id,
-              propertyId: unit.propertyId,
-              unitId: unit.id,
-              ownerId: tenant
-                  .ownerId, // Set to primary ownerId, not logged-in co-owner
-              amount: unit.monthlyRent,
-              month: monthStr,
-              status: RentStatus.pending,
-              dueDate: dueDate,
-              title: 'Monthly Rent',
-            );
-            batch.set(ref, record.toFirestore());
-            hasChanges = true;
+      // Continue after the last covered period; a 'yyyy-MM' key covers the
+      // whole month, a 'yyyy-MM-dd' key covers that day.
+      var from = trackingStartDate;
+      if (coveredKeys.isNotEmpty) {
+        final coveredEnds = coveredKeys.map((key) {
+          if (key.length == 7) {
+            final m = DateFormat('yyyy-MM').parse(key);
+            return DateTime(m.year, m.month + 1, 1);
           }
-        }
+          final d = DateFormat('yyyy-MM-dd').parse(key);
+          return DateTime(d.year, d.month, d.day + 1);
+        });
+        final afterLatest = coveredEnds.reduce((a, b) => a.isAfter(b) ? a : b);
+        if (afterLatest.isAfter(from)) from = afterLatest;
+        if (from.isBefore(lookbackLimit)) from = lookbackLimit;
+      } else {
+        // No ledger yet: don't back-bill history, start from last month.
+        final previousMonth = DateTime(now.year, now.month - 1, 1);
+        if (from.isBefore(previousMonth)) from = previousMonth;
+      }
+
+      final dueDates = RentSchedule.dueDates(
+        frequency: frequency,
+        anchor: trackingStartDate,
+        dueDay: unit.rentDueDate,
+        from: from,
+        until: horizon,
+      );
+      for (final dueDate in dueDates) {
+        final key = RentSchedule.periodKey(frequency, dueDate);
+        if (coveredKeys.contains(key)) continue;
+        final coveredByProration = proratedDueDates.any((p) =>
+            dueDate.isBefore(p) &&
+            !dueDate.isBefore(p.subtract(const Duration(days: 31))));
+        if (coveredByProration) continue;
+        toCreate.add(RentRecordModel(
+          id: 'rent_${unit.id}_${tenant.id}_$key',
+          tenantId: tenant.id,
+          propertyId: unit.propertyId,
+          unitId: unit.id,
+          ownerId: tenant.ownerId,
+          amount: unit.monthlyRent,
+          month: DateFormat('yyyy-MM').format(dueDate),
+          period: key,
+          status: RentStatus.pending,
+          dueDate: dueDate,
+          title: frequency.recordTitle,
+        ));
       }
     }
 
-    if (hasChanges) {
-      await batch.commit();
-      developer.log('ensureRentRecordsExist: batch committed');
+    if (hasRentFixes) {
+      try {
+        await rentFixes.commit();
+      } catch (e) {
+        developer.log('ensureRentRecordsExist: rent amount sync failed: $e');
+      }
+    }
+
+    for (final record in toCreate) {
+      final ref = _db.collection('rentRecords').doc(record.id);
+      try {
+        // Create-if-absent: never overwrite an existing (possibly paid) record.
+        await _db.runTransaction((tx) async {
+          final snap = await tx.get(ref);
+          if (!snap.exists) tx.set(ref, record.toFirestore());
+        });
+      } catch (e) {
+        developer.log('ensureRentRecordsExist: failed to create ${record.id}: $e');
+      }
     }
   }
 
@@ -881,6 +944,7 @@ class DatabaseService {
       date: pDate,
       type: TransactionType.income,
       month: item.month,
+      category: TxCategory.rent,
     );
     batch.set(txRef, transaction.toFirestore());
 
@@ -892,6 +956,54 @@ class DatabaseService {
   /// Adds [paymentAmount] to the record's paid total, flips the status to
   /// paid/partial accordingly, and writes a matching income transaction so the
   /// portfolio's collected total stays in sync. Returns the updated record.
+  static String _paymentCategory(RentRecordModel r) =>
+      r.title == 'Late Fee' ? TxCategory.lateFee : TxCategory.rent;
+
+  /// Records security deposit money received from a tenant.
+  Future<void> recordDepositReceived({
+    required TenantModel tenant,
+    required double amount,
+    DateTime? date,
+  }) => _recordDepositMovement(tenant, amount, date, received: true);
+
+  /// Records security deposit money returned to a tenant.
+  Future<void> recordDepositRefund({
+    required TenantModel tenant,
+    required double amount,
+    DateTime? date,
+  }) => _recordDepositMovement(tenant, amount, date, received: false);
+
+  Future<void> _recordDepositMovement(
+      TenantModel tenant, double amount, DateTime? date, {required bool received}) async {
+    if (amount <= 0) throw Exception('Amount must be greater than zero.');
+    if (!received && amount > tenant.depositAvailable + 0.01) {
+      throw Exception('Refund is more than the deposit currently held.');
+    }
+    final when = date ?? DateTime.now();
+    final batch = _db.batch();
+    final txRef = _db.collection('transactions').doc();
+    batch.set(
+        txRef,
+        TransactionModel(
+          id: txRef.id,
+          unitId: tenant.assignedUnitId,
+          propertyId: tenant.propertyId,
+          ownerId: tenant.ownerId,
+          tenantId: tenant.id,
+          description: received
+              ? 'Security deposit received from ${tenant.name}'
+              : 'Security deposit refunded to ${tenant.name}',
+          amount: amount,
+          date: when,
+          type: received ? TransactionType.income : TransactionType.expense,
+          category: received ? TxCategory.depositReceived : TxCategory.depositRefund,
+        ).toFirestore());
+    batch.update(_db.collection('tenants').doc(tenant.id), {
+      received ? 'depositReceived' : 'depositRefunded': FieldValue.increment(amount),
+    });
+    await batch.commit();
+  }
+
   Future<RentRecordModel> recordRentRecordPayment({
     required RentRecordModel record,
     required double paymentAmount,
@@ -929,6 +1041,7 @@ class DatabaseService {
       date: pDate,
       type: TransactionType.income,
       month: record.month,
+      category: _paymentCategory(record),
     );
     batch.set(txRef, transaction.toFirestore());
 
@@ -943,26 +1056,29 @@ class DatabaseService {
     );
   }
 
-  /// Marks each of the given rent records as fully paid, writing one income
-  /// transaction per record for its own remaining balance. Reading each record
-  /// ensures correct per-record amounts (fixes the old grouped over-collection)
-  /// and makes the operation idempotent for records already paid.
-  Future<void> recordRentPaymentForIds({
-    required List<String> rentRecordIds,
+  /// Marks the given rent records fully paid (record id -> date received),
+  /// writing one income transaction per record for its remaining balance.
+  /// Already-paid records are skipped. Returns the number marked paid.
+  Future<int> recordRentPaymentForIds({
+    required Map<String, DateTime> paymentDates,
     required String ownerId,
-    DateTime? paymentDate,
   }) async {
-    if (rentRecordIds.isEmpty) return;
-    final pDate = paymentDate ?? DateTime.now();
-    final batch = _db.batch();
-    var hasChanges = false;
+    if (paymentDates.isEmpty) return 0;
+    final snaps = await Future.wait(paymentDates.keys
+        .map((id) => _db.collection('rentRecords').doc(id).get()));
 
-    for (final id in rentRecordIds) {
-      final ref = _db.collection('rentRecords').doc(id);
-      final snap = await ref.get();
+    // A batch allows 500 writes; each record uses 2.
+    final batches = <WriteBatch>[];
+    var count = 0;
+
+    for (final snap in snaps) {
       if (!snap.exists) continue;
       final record = RentRecordModel.fromFirestore(snap);
       if (record.status == RentStatus.paid) continue;
+      if (count % 200 == 0) batches.add(_db.batch());
+      final batch = batches.last;
+      final ref = snap.reference;
+      final pDate = paymentDates[snap.id]!;
 
       final remaining = record.outstanding > 0 ? record.outstanding : record.amount;
       batch.update(ref, {
@@ -983,17 +1099,23 @@ class DatabaseService {
         date: pDate,
         type: TransactionType.income,
         month: record.month,
+        category: _paymentCategory(record),
       );
       batch.set(txRef, transaction.toFirestore());
-      hasChanges = true;
+      count++;
     }
 
-    if (hasChanges) await batch.commit();
+    // The writes are applied locally right away; commit() only waits for the
+    // server ack, which can stall on a poor connection. The SDK keeps syncing
+    // in the background, so don't hold the UI hostage to it.
+    await Future.wait(batches.map((b) => b.commit()))
+        .timeout(const Duration(seconds: 15));
+    return count;
   }
 
   /// Adds a one-off late fee for an overdue rent record as its own line so it
   /// shows up in dues and can be collected independently. Refuses to add a
-  /// second late fee for the same unit/month to avoid double-charging.
+  /// second late fee for the same unit and rent period to avoid double-charging.
   Future<void> applyLateFeeToRecord({
     required RentRecordModel record,
     required double feeAmount,
@@ -1002,16 +1124,17 @@ class DatabaseService {
       throw Exception('Late fee must be greater than zero.');
     }
 
+    // propertyId-scoped so the query passes the rules for co-owners too.
     final existing = await _db
         .collection('rentRecords')
+        .where('propertyId', isEqualTo: record.propertyId)
         .where('unitId', isEqualTo: record.unitId)
-        .where('month', isEqualTo: record.month)
-        .where('ownerId', isEqualTo: record.ownerId)
         .get();
-    final alreadyApplied =
-        existing.docs.any((d) => (d.data()['title'] as String?) == 'Late Fee');
+    final alreadyApplied = existing.docs
+        .map((d) => RentRecordModel.fromFirestore(d))
+        .any((r) => r.title == 'Late Fee' && r.periodKey == record.periodKey);
     if (alreadyApplied) {
-      throw Exception('A late fee has already been applied for this month.');
+      throw Exception('A late fee has already been applied for this rent period.');
     }
 
     final ref = _db.collection('rentRecords').doc();
@@ -1023,10 +1146,11 @@ class DatabaseService {
       ownerId: record.ownerId,
       amount: feeAmount,
       month: record.month,
+      period: record.periodKey,
       status: RentStatus.pending,
       dueDate: DateTime.now(),
       title: 'Late Fee',
-      notes: 'Late fee for ${record.title} (${record.month})',
+      notes: 'Late fee for ${record.title} (${record.periodKey})',
     );
     await ref.set(feeRecord.toFirestore());
   }
@@ -1085,7 +1209,7 @@ class DatabaseService {
         unitId: unitId,
         ownerId: ownerId,
         amount: proratedAmount,
-        month: DateFormat('yyyy-MM').format(DateTime.now()),
+        month: DateFormat('yyyy-MM').format(proratedDueDate ?? DateTime.now()),
         status: RentStatus.pending,
         dueDate: proratedDueDate ?? DateTime.now(),
         title: 'Prorated Rent',
@@ -1100,11 +1224,53 @@ class DatabaseService {
     await ensureRentRecordsExist(ownerId);
   }
 
-  Future<void> unassignTenantFromUnit({
+  /// IDs of redundant "Monthly Rent" records for one tenant: per month, keeps
+  /// a paid/partial record if any (else one untouched copy) and returns only
+  /// untouched pending duplicates (nothing paid), so no payment is ever lost.
+  static List<String> duplicateMonthlyRentIds(List<RentRecordModel> records) {
+    final byPeriod = <String, List<RentRecordModel>>{};
+    for (final r in records.where((r) => RentSchedule.isRecurringRentTitle(r.title))) {
+      byPeriod.putIfAbsent(r.periodKey, () => []).add(r);
+    }
+    final toDelete = <String>[];
+    for (final group in byPeriod.values) {
+      if (group.length < 2) continue;
+      bool untouched(RentRecordModel r) =>
+          r.status == RentStatus.pending && r.paidAmount == 0;
+      final touched = group.where((r) => !untouched(r)).toList();
+      final candidates = group.where(untouched).toList()
+        ..sort((a, b) => a.id.compareTo(b.id));
+      // Keep one untouched copy only when nothing in the month was paid.
+      final keep = touched.isEmpty ? 1 : 0;
+      toDelete.addAll(candidates.skip(keep).map((r) => r.id));
+    }
+    return toDelete;
+  }
+
+  /// Splits [deposit] across [unpaid] dues oldest-first.
+  /// Returns recordId -> amount applied (only records that receive money).
+  static Map<String, double> allocateDeposit(
+      List<RentRecordModel> unpaid, double deposit) {
+    final sorted = [...unpaid]..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    var remaining = deposit;
+    final allocation = <String, double>{};
+    for (final r in sorted) {
+      if (remaining <= 0) break;
+      final due = r.outstanding;
+      if (due <= 0) continue;
+      final applied = remaining < due ? remaining : due;
+      allocation[r.id] = double.parse(applied.toStringAsFixed(2));
+      remaining -= applied;
+    }
+    return allocation;
+  }
+
+  Future<MoveOutSummary> unassignTenantFromUnit({
     required String unitId,
     required String tenantId,
     required String propertyId,
     required String ownerId,
+    bool applyDeposit = true,
   }) async {
     final batch = _db.batch();
 
@@ -1116,93 +1282,116 @@ class DatabaseService {
     final unitSnapshot = await unitRef.get();
     final unitData = unitSnapshot.data();
 
-    if (unitData != null && unitData['currentTenantId'] == tenantId) {
-      final tenancyHistoryId = unitData['currentTenancyHistoryId'];
-
-      // 1. Fetch Tenant and Pending Dues
-      final tenantDoc = await _db.collection('tenants').doc(tenantId).get();
-      final tenant = TenantModel.fromFirestore(tenantDoc);
-      final tenantRef = _db.collection('tenants').doc(tenantId);
-
-      final pendingRecordsSnap = await _db
-          .collection('rentRecords')
-          .where('tenantId', isEqualTo: tenantId)
-          .where('status', isEqualTo: RentStatus.pending.toString())
-          .where('ownerId', isEqualTo: ownerId)
-          .get();
-      final pendingRecords = pendingRecordsSnap.docs
-          .map((doc) => RentRecordModel.fromFirestore(doc))
-          .toList();
-
-      double totalPending = pendingRecords.fold(0, (sum, r) => sum + r.amount);
-      double securityDeposit = tenant.securityDeposit;
-      double settlementAmount = securityDeposit - totalPending;
-
-      // 2. Process Settlement in Batch
-      if (tenancyHistoryId != null) {
-        final tenancyHistoryRef =
-            unitRef.collection('tenancyHistory').doc(tenancyHistoryId);
-        batch.update(tenancyHistoryRef, {'endDate': DateTime.now()});
-      }
-
-      batch.update(unitRef, {
-        'currentTenantId': null,
-        'currentTenancyHistoryId': null,
-        'status': 'vacant',
-        'lastVacatedDate': Timestamp.now(),
-      });
-
-      // Find if tenant is assigned to other units
-      final propertiesSnap = await _db
-          .collection('properties')
-          .where('ownerId', isEqualTo: tenant.ownerId)
-          .get();
-      bool assignedElsewhere = false;
-      for (var propDoc in propertiesSnap.docs) {
-        final unitsSnap = await propDoc.reference.collection('units').get();
-        for (var uDoc in unitsSnap.docs) {
-          if (uDoc.id != unitId && uDoc.data()['currentTenantId'] == tenantId) {
-            assignedElsewhere = true;
-            break;
-          }
-        }
-        if (assignedElsewhere) break;
-      }
-
-      if (!assignedElsewhere) {
-        batch.update(tenantRef, {
-          'isAssignedToUnit': false,
-          'status': TenantStatus.past.toString(),
-        });
-      }
-
-      // 3. Mark pending as paid via deposit if possible
-      for (var doc in pendingRecordsSnap.docs) {
-        batch.update(doc.reference, {
-          'status': RentStatus.paid.toString(),
-          'notes': 'Paid via Security Deposit'
-        });
-      }
-
-      // 4. Create settlement record
-      final settlementRef = _db.collection('rentRecords').doc();
-      final settlementRecord = RentRecordModel(
-        id: settlementRef.id,
-        tenantId: tenantId,
-        propertyId: propertyId,
-        unitId: unitId,
-        ownerId: tenant.ownerId,
-        amount: settlementAmount,
-        month: DateFormat('yyyy-MM').format(DateTime.now()),
-        status: settlementAmount >= 0 ? RentStatus.paid : RentStatus.pending,
-        dueDate: DateTime.now(),
-        title: 'Security Deposit Settlement',
-        notes: 'Deposit: $securityDeposit, Dues: $totalPending',
-      );
-      batch.set(settlementRef, settlementRecord.toFirestore());
-
-      await batch.commit();
+    if (unitData == null || unitData['currentTenantId'] != tenantId) {
+      return MoveOutSummary.empty;
     }
+
+    final tenancyHistoryId = unitData['currentTenancyHistoryId'];
+    final tenantDoc = await _db.collection('tenants').doc(tenantId).get();
+    final tenant = TenantModel.fromFirestore(tenantDoc);
+    final tenantRef = _db.collection('tenants').doc(tenantId);
+
+    // propertyId-scoped so the query passes the rules for owners and co-owners.
+    final recordsSnap = await _db
+        .collection('rentRecords')
+        .where('propertyId', isEqualTo: propertyId)
+        .where('tenantId', isEqualTo: tenantId)
+        .get();
+    final unpaid = recordsSnap.docs
+        .map((doc) => RentRecordModel.fromFirestore(doc))
+        .where((r) => r.unitId == unitId && r.status != RentStatus.paid)
+        .toList();
+    final totalDue = unpaid.fold<double>(0, (sum, r) => sum + r.outstanding);
+
+    final allocation = applyDeposit
+        ? allocateDeposit(unpaid, tenant.depositAvailable)
+        : <String, double>{};
+    final depositApplied =
+        allocation.values.fold<double>(0, (sum, v) => sum + v);
+    final now = DateTime.now();
+
+    for (final r in unpaid) {
+      final applied = allocation[r.id];
+      if (applied == null) continue;
+      final newPaid = r.paidAmount + applied;
+      final fullyPaid = newPaid + 0.01 >= r.amount;
+      batch.update(_db.collection('rentRecords').doc(r.id), {
+        'paidAmount': newPaid,
+        'status': fullyPaid ? 'paid' : 'partial',
+        'paymentDate': Timestamp.fromDate(now),
+        'paymentMethod': 'Security Deposit',
+      });
+      final txRef = _db.collection('transactions').doc();
+      batch.set(
+          txRef,
+          TransactionModel(
+            id: txRef.id,
+            unitId: unitId,
+            propertyId: propertyId,
+            ownerId: tenant.ownerId,
+            tenantId: tenantId,
+            description: 'Security deposit applied to ${r.title} (${r.month})',
+            amount: applied,
+            date: now,
+            type: TransactionType.income,
+            month: r.month,
+            category: _paymentCategory(r),
+          ).toFirestore());
+    }
+    if (depositApplied > 0) {
+      batch.update(tenantRef, {'depositApplied': FieldValue.increment(depositApplied)});
+    }
+
+    final summary = MoveOutSummary(
+      totalDue: totalDue,
+      depositApplied: depositApplied,
+      remainingDue: totalDue - depositApplied,
+      depositRefundDue: (tenant.depositAvailable - depositApplied)
+          .clamp(0.0, double.infinity)
+          .toDouble(),
+    );
+
+    if (tenancyHistoryId != null) {
+      batch.update(unitRef.collection('tenancyHistory').doc(tenancyHistoryId), {
+        'endDate': Timestamp.fromDate(now),
+        'depositApplied': summary.depositApplied,
+        'depositRefundDue': summary.depositRefundDue,
+        'remainingDue': summary.remainingDue,
+      });
+    }
+
+    batch.update(unitRef, {
+      'currentTenantId': null,
+      'currentTenancyHistoryId': null,
+      'status': 'vacant',
+      'lastVacatedDate': Timestamp.now(),
+    });
+
+    final propertiesSnap = await _db
+        .collection('properties')
+        .where('ownerId', isEqualTo: tenant.ownerId)
+        .get();
+    bool assignedElsewhere = false;
+    for (var propDoc in propertiesSnap.docs) {
+      final unitsSnap = await propDoc.reference.collection('units').get();
+      for (var uDoc in unitsSnap.docs) {
+        if (uDoc.id != unitId && uDoc.data()['currentTenantId'] == tenantId) {
+          assignedElsewhere = true;
+          break;
+        }
+      }
+      if (assignedElsewhere) break;
+    }
+
+    if (!assignedElsewhere) {
+      batch.update(tenantRef, {
+        'isAssignedToUnit': false,
+        'status': TenantStatus.past.toString(),
+      });
+    }
+
+    await batch.commit();
+    return summary;
   }
 
   Future<void> addPropertyExpense({
@@ -1215,7 +1404,8 @@ class DatabaseService {
     bool billToTenants = false,
   }) async {
     if (unitIds.isEmpty) return;
-    final perUnitAmount = totalAmount / unitIds.length;
+    // Rounded to cents so split amounts don't accumulate floating-point drift.
+    final perUnitAmount = double.parse((totalAmount / unitIds.length).toStringAsFixed(2));
     final expenseDate = DateFormat('yyyy-MM').parse(month);
     final transactionDate = DateTime(expenseDate.year, expenseDate.month, 1);
 
@@ -1323,75 +1513,98 @@ class DatabaseService {
     final batch = _db.batch();
     bool hasChanges = false;
 
+    Future<bool> alreadyNotified(NotificationType type, String tenantId, String dateKey, String dateIso) async {
+      final q = await _db
+          .collection('notifications')
+          .where('ownerId', isEqualTo: ownerId)
+          .where('type', isEqualTo: type.name)
+          .where('data.tenantId', isEqualTo: tenantId)
+          .where(dateKey, isEqualTo: dateIso)
+          .limit(1)
+          .get();
+      return q.docs.isNotEmpty;
+    }
+
     for (var tenant in tenants) {
       if (tenant.status != TenantStatus.active) continue;
+      final unit = unitMap[tenant.assignedUnitId] ??
+          units.where((u) => u.currentTenantId == tenant.id).firstOrNull;
+      if (unit == null || unit.currentTenantId != tenant.id) continue;
 
-      final startDate = tenant.rentTrackingStartDate ?? tenant.moveInDate;
-
-      // Calculate full years since start date
-      int years = today.year - startDate.year;
-      if (today.month < startDate.month ||
-          (today.month == startDate.month && today.day < startDate.day)) {
-        years--;
-      }
-
-      if (years > 0) {
-        // Expected increase date for the current year
-        final expectedIncreaseDate =
-            DateTime(startDate.year + years, startDate.month, startDate.day);
-
-        // Check if an increase has already been processed or notified for this expected date
-        if (tenant.lastRentIncreaseDate == null ||
-            tenant.lastRentIncreaseDate!.isBefore(expectedIncreaseDate)) {
-          final unit = unitMap[tenant.assignedUnitId];
-          if (unit == null) continue;
-
-          // Check if notification already exists
-          final existingQuery = await _db
-              .collection('notifications')
-              .where('ownerId', isEqualTo: ownerId)
-              .where('type',
-                  isEqualTo:
-                      NotificationType.rentIncrease.toString().split('.').last)
-              .where('data.tenantId', isEqualTo: tenant.id)
-              .where('data.expectedIncreaseDate',
-                  isEqualTo: expectedIncreaseDate.toIso8601String())
-              .limit(1)
-              .get();
-
-          if (existingQuery.docs.isEmpty) {
-            final double currentRent = unit.monthlyRent;
-            final double newRent = currentRent * 1.05; // 5% increase
-
-            final notificationRef = _db.collection('notifications').doc();
-            final notification = NotificationModel(
-              id: notificationRef.id,
+      // Rent increase, on the unit's own schedule and percentage.
+      final increaseStart = tenant.rentTrackingStartDate ?? tenant.moveInDate;
+      final expectedIncreaseDate = unit.rentIncreasePercent > 0
+          ? RentSchedule.lastAnniversary(
+              increaseStart, unit.rentIncreaseIntervalMonths, today)
+          : null;
+      if (expectedIncreaseDate != null &&
+          (tenant.lastRentIncreaseDate == null ||
+              tenant.lastRentIncreaseDate!.isBefore(expectedIncreaseDate)) &&
+          !await alreadyNotified(NotificationType.rentIncrease, tenant.id,
+              'data.expectedIncreaseDate', expectedIncreaseDate.toIso8601String())) {
+        final currentRent = unit.monthlyRent;
+        final newRent = double.parse(
+            (currentRent * (1 + unit.rentIncreasePercent / 100)).toStringAsFixed(2));
+        final pct = unit.rentIncreasePercent.toStringAsFixed(
+            unit.rentIncreasePercent % 1 == 0 ? 0 : 1);
+        final ref = _db.collection('notifications').doc();
+        batch.set(
+            ref,
+            NotificationModel(
+              id: ref.id,
               ownerId: ownerId,
-              title: 'Annual Rent Increase Due',
+              title: 'Rent Increase Due',
               body:
-                  '${tenant.name} has completed $years year(s). Consider a 5% rent increase from $currentRent to ${newRent.toStringAsFixed(2)}.',
+                  '${tenant.name}: a $pct% increase from ${AppFormat.money(currentRent)} to ${AppFormat.money(newRent)} was due on ${AppFormat.date(expectedIncreaseDate)}.',
               type: NotificationType.rentIncrease,
               data: {
                 'tenantId': tenant.id,
-                'propertyId': tenant.propertyId,
-                'unitId': tenant.assignedUnitId,
+                'propertyId': unit.propertyId,
+                'unitId': unit.id,
                 'currentRent': currentRent,
                 'proposedRent': newRent,
                 'expectedIncreaseDate': expectedIncreaseDate.toIso8601String(),
               },
               createdAt: DateTime.now(),
-            );
+            ).toFirestore());
+        hasChanges = true;
+      }
 
-            batch.set(notificationRef, notification.toFirestore());
-            hasChanges = true;
-          }
+      // Lease renewal, 30 days before the current lease term ends.
+      if (unit.leaseTermMonths > 0) {
+        final leaseEnd = RentSchedule.nextAnniversary(
+            tenant.moveInDate, unit.leaseTermMonths,
+            today.subtract(const Duration(days: 1)));
+        if (leaseEnd != null &&
+            !leaseEnd.isAfter(today.add(const Duration(days: 30))) &&
+            !await alreadyNotified(NotificationType.leaseRenewal, tenant.id,
+                'data.leaseEndDate', leaseEnd.toIso8601String())) {
+          final ref = _db.collection('notifications').doc();
+          batch.set(
+              ref,
+              NotificationModel(
+                id: ref.id,
+                ownerId: ownerId,
+                title: 'Lease Renewal Coming Up',
+                body:
+                    '${tenant.name}\'s lease for Unit ${unit.unitNumber} ends on ${AppFormat.date(leaseEnd)}. Renew or plan the move-out.',
+                type: NotificationType.leaseRenewal,
+                data: {
+                  'tenantId': tenant.id,
+                  'propertyId': unit.propertyId,
+                  'unitId': unit.id,
+                  'leaseEndDate': leaseEnd.toIso8601String(),
+                },
+                createdAt: DateTime.now(),
+              ).toFirestore());
+          hasChanges = true;
         }
       }
     }
 
     if (hasChanges) {
       await batch.commit();
-      developer.log('Generated annual rent increase notifications.');
+      developer.log('Generated rent increase / lease renewal notifications.');
     }
   }
 
@@ -1448,6 +1661,8 @@ class DatabaseService {
     batch.update(notifRef, {'isRead': true});
 
     await batch.commit();
+    await _syncPendingRentAmounts(
+        propertyId: propertyId, unitId: unitId, newRent: proposedRent);
   }
 
   Stream<List<MaintenanceContact>> getNearbyMaintenanceContacts(

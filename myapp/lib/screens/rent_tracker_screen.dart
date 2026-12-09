@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/models/tenant_model.dart';
 import 'package:myapp/models/rent_record_model.dart';
@@ -44,7 +45,7 @@ class _RentTrackerScreenState extends State<RentTrackerScreen> {
             itemCount: rentRecords.length,
             itemBuilder: (context, index) {
               final record = rentRecords[index];
-              final monthLabel = DateFormat('MMMM yyyy').format(DateFormat('yyyy-MM').parse(record.month));
+              final monthLabel = AppFormat.period(record.periodKey);
               final subtitle = record.status == RentStatus.partial
                   ? 'Paid ${CurrencyHelper.format(record.paidAmount, currency)} of ${CurrencyHelper.format(record.amount, currency)} · Balance ${CurrencyHelper.format(record.outstanding, currency)}'
                   : 'Amount: ${CurrencyHelper.format(record.amount, currency)}';
@@ -159,7 +160,7 @@ class _RentTrackerScreenState extends State<RentTrackerScreen> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Payment Date', style: TextStyle(fontSize: 14)),
-                      subtitle: Text(DateFormat('d MMM yyyy').format(paymentDate)),
+                      subtitle: Text(AppFormat.date(paymentDate)),
                       trailing: const Icon(Icons.calendar_today, size: 18),
                       onTap: () async {
                         final picked = await showDatePicker(
@@ -236,7 +237,7 @@ class _RentTrackerScreenState extends State<RentTrackerScreen> {
   Future<void> _applyLateFee(RentRecordModel record) async {
     final currency = Provider.of<UserModel?>(context, listen: false)?.currency;
     final controller = TextEditingController();
-    final monthLabel = DateFormat('MMMM yyyy').format(DateFormat('yyyy-MM').parse(record.month));
+    final monthLabel = AppFormat.period(record.periodKey);
 
     final amount = await showDialog<double>(
       context: context,
@@ -290,14 +291,15 @@ class _RentTrackerScreenState extends State<RentTrackerScreen> {
   }
 
   Future<void> _sendReminder(RentRecordModel record) async {
-    final currency = Provider.of<UserModel?>(context, listen: false)?.currency;
+    final user = Provider.of<UserModel?>(context, listen: false);
     final message = RentMessageHelper.buildReminderMessage(
       tenantName: widget.tenant.name,
       landlordName: _landlordName,
       outstanding: record.outstanding > 0 ? record.outstanding : record.amount,
       dueDate: record.dueDate,
       propertyLabel: 'your rented unit',
-      currency: currency,
+      currency: user?.currency,
+      upiId: user?.upiId,
     );
     final sent = await RentMessageHelper.sendToTenant(phone: widget.tenant.phoneNumber, message: message);
     if (!sent && mounted) _showMessageFallback('Rent Reminder', message);
@@ -313,7 +315,7 @@ class _RentTrackerScreenState extends State<RentTrackerScreen> {
       billedAmount: record.amount,
       outstanding: record.outstanding,
       paymentDate: paymentDate,
-      period: DateFormat('MMMM yyyy').format(DateFormat('yyyy-MM').parse(record.month)),
+      period: AppFormat.period(record.periodKey),
       propertyLabel: 'your rented unit',
       receiptNo: RentMessageHelper.receiptNumber(record.id, paymentDate),
       paymentMethod: record.paymentMethod,

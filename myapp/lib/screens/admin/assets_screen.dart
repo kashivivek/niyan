@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/asset_model.dart';
 import 'package:myapp/services/asset_service.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -133,11 +134,11 @@ class _AssetCardState extends State<_AssetCard> {
             const SizedBox(height: 20),
             Row(
               children: [
-                _infoBit('Purchase Date', DateFormat('MMM dd, yyyy').format(asset.purchaseDate)),
+                _infoBit('Purchase Date', AppFormat.date(asset.purchaseDate)),
                 const Spacer(),
                 _infoBit(
                   'Next Maintenance', 
-                  asset.nextMaintenanceDate != null ? DateFormat('MMM dd, yyyy').format(asset.nextMaintenanceDate!) : 'N/A',
+                  asset.nextMaintenanceDate != null ? AppFormat.date(asset.nextMaintenanceDate!) : 'N/A',
                   color: needsMaintenance ? Colors.red : null,
                 ),
               ],

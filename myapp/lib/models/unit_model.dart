@@ -1,12 +1,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:myapp/utils/rent_schedule.dart';
 
 class UnitModel {
   final String id;
   final String propertyId;
   final String ownerId;
   final String unitNumber;
+  /// Rent amount per [rentFrequency] period (field name kept for existing data).
   final double monthlyRent;
-  final int rentDueDate; // Day of the month
+  final int rentDueDate; // Day of the month (monthly/quarterly/yearly)
+  final RentFrequency rentFrequency;
+  final int leaseTermMonths; // 0 = no fixed term
+  final double rentIncreasePercent; // 0 = no automatic increase reminder
+  final int rentIncreaseIntervalMonths;
   final String status; // e.g., 'occupied', 'vacant'
   final int sqft;
   final int bedrooms;
@@ -26,6 +32,10 @@ class UnitModel {
     required this.unitNumber,
     required this.monthlyRent,
     required this.rentDueDate,
+    this.rentFrequency = RentFrequency.monthly,
+    this.leaseTermMonths = 12,
+    this.rentIncreasePercent = 5,
+    this.rentIncreaseIntervalMonths = 12,
     required this.sqft,
     required this.bedrooms,
     required this.bathrooms,
@@ -51,6 +61,10 @@ class UnitModel {
       unitNumber: data['unitNumber'] ?? '',
       monthlyRent: (data['monthlyRent'] as num?)?.toDouble() ?? 0.0,
       rentDueDate: (data['rentDueDate'] as num?)?.toInt() ?? 1,
+      rentFrequency: RentFrequencyX.parse(data['rentFrequency']),
+      leaseTermMonths: (data['leaseTermMonths'] as num?)?.toInt() ?? 12,
+      rentIncreasePercent: (data['rentIncreasePercent'] as num?)?.toDouble() ?? 5,
+      rentIncreaseIntervalMonths: (data['rentIncreaseIntervalMonths'] as num?)?.toInt() ?? 12,
       sqft: (data['sqft'] as num?)?.toInt() ?? 0,
       bedrooms: (data['bedrooms'] as num?)?.toInt() ?? 0,
       bathrooms: (data['bathrooms'] as num?)?.toInt() ?? 0,
@@ -72,6 +86,10 @@ class UnitModel {
       'unitNumber': unitNumber,
       'monthlyRent': monthlyRent,
       'rentDueDate': rentDueDate,
+      'rentFrequency': rentFrequency.name,
+      'leaseTermMonths': leaseTermMonths,
+      'rentIncreasePercent': rentIncreasePercent,
+      'rentIncreaseIntervalMonths': rentIncreaseIntervalMonths,
       'sqft': sqft,
       'bedrooms': bedrooms,
       'bathrooms': bathrooms,
@@ -93,6 +111,10 @@ class UnitModel {
     String? unitNumber,
     double? monthlyRent,
     int? rentDueDate,
+    RentFrequency? rentFrequency,
+    int? leaseTermMonths,
+    double? rentIncreasePercent,
+    int? rentIncreaseIntervalMonths,
     String? status,
     int? sqft,
     int? bedrooms,
@@ -112,6 +134,10 @@ class UnitModel {
       unitNumber: unitNumber ?? this.unitNumber,
       monthlyRent: monthlyRent ?? this.monthlyRent,
       rentDueDate: rentDueDate ?? this.rentDueDate,
+      rentFrequency: rentFrequency ?? this.rentFrequency,
+      leaseTermMonths: leaseTermMonths ?? this.leaseTermMonths,
+      rentIncreasePercent: rentIncreasePercent ?? this.rentIncreasePercent,
+      rentIncreaseIntervalMonths: rentIncreaseIntervalMonths ?? this.rentIncreaseIntervalMonths,
       status: status ?? this.status,
       sqft: sqft ?? this.sqft,
       bedrooms: bedrooms ?? this.bedrooms,

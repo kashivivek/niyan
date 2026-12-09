@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:myapp/utils/currency_helper.dart';
+import 'package:myapp/utils/app_format.dart';
 
 /// Builds and delivers plain-text rent reminders and receipts to tenants.
 ///
@@ -24,14 +25,34 @@ class RentMessageHelper {
     required DateTime dueDate,
     required String propertyLabel,
     String? currency,
+    String? upiId,
   }) {
     final amount = CurrencyHelper.format(outstanding, currency);
-    final due = DateFormat('d MMM yyyy').format(dueDate);
+    final due = AppFormat.date(dueDate);
     final overdue = DateTime.now().isAfter(dueDate);
     final line = overdue
         ? 'Your rent of $amount for $propertyLabel was due on $due and is now overdue.'
         : 'This is a friendly reminder that your rent of $amount for $propertyLabel is due on $due.';
-    return 'Hi $tenantName,\n\n$line\n\nKindly arrange the payment at your earliest convenience.\n\nThank you,\n$landlordName';
+    final upi = (currency == 'INR' && upiId != null && upiId.isNotEmpty)
+        ? '\n\nPay by UPI to: $upiId\n${upiPayLink(upiId: upiId, payeeName: landlordName, amount: outstanding, note: 'Rent $propertyLabel')}'
+        : '';
+    return 'Hi $tenantName,\n\n$line$upi\n\nKindly arrange the payment at your earliest convenience.\n\nThank you,\n$landlordName';
+  }
+
+  /// Standard UPI deep link; opens any UPI app with payee and amount filled in.
+  static String upiPayLink({
+    required String upiId,
+    required String payeeName,
+    required double amount,
+    String? note,
+  }) {
+    return Uri(scheme: 'upi', host: 'pay', queryParameters: {
+      'pa': upiId,
+      'pn': payeeName,
+      'am': amount.toStringAsFixed(2),
+      'cu': 'INR',
+      if (note != null && note.isNotEmpty) 'tn': note,
+    }).toString();
   }
 
   static String buildReceiptMessage({
@@ -49,7 +70,7 @@ class RentMessageHelper {
   }) {
     final paid = CurrencyHelper.format(paidAmount, currency);
     final billed = CurrencyHelper.format(billedAmount, currency);
-    final date = DateFormat('d MMM yyyy').format(paymentDate);
+    final date = AppFormat.date(paymentDate);
 
     final buffer = StringBuffer()
       ..writeln('*RENT RECEIPT*')

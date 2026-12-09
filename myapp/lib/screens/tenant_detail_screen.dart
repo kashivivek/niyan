@@ -13,6 +13,9 @@ import 'package:myapp/utils/currency_helper.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:myapp/utils/rent_message_helper.dart';
+import 'package:myapp/widgets/move_out_dialog.dart';
+import 'package:myapp/widgets/documents_section.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:flutter/services.dart';
 import 'dart:developer' as developer;
 
@@ -142,6 +145,15 @@ class _TenantDetailScreenState extends State<TenantDetailScreen> {
                 _buildFinancialOverview(context, currentTenant, user?.currency),
                 const SizedBox(height: 24),
                 _buildContactInfo(context, currentTenant),
+                if (currentTenant.propertyId.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  DocumentsSection(
+                    key: ValueKey('docs_${currentTenant.id}_${currentTenant.propertyId}'),
+                    ownerId: currentTenant.ownerId,
+                    propertyId: currentTenant.propertyId,
+                    tenantId: currentTenant.id,
+                  ),
+                ],
                 const SizedBox(height: 32),
                 if (currentTenant.isAssignedToUnit)
                   SizedBox(
@@ -232,9 +244,34 @@ class _TenantDetailScreenState extends State<TenantDetailScreen> {
               const SizedBox(height: 24),
               Row(
                 children: [
-                  Expanded(child: _buildFinancialItem(Icons.security_rounded, 'Security Deposit', CurrencyHelper.format(tenant.securityDeposit, currency), Colors.blue)),
+                  Expanded(child: _buildFinancialItem(Icons.security_rounded, 'Deposit Held', CurrencyHelper.format(tenant.depositAvailable, currency), Colors.blue)),
                   const SizedBox(width: 16),
                   Expanded(child: _buildFinancialItem(Icons.warning_amber_rounded, 'Outstanding Balance', CurrencyHelper.format(totalDue, currency), Colors.redAccent)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Deposit agreed ${CurrencyHelper.format(tenant.securityDeposit, currency)}'
+                ' · received ${CurrencyHelper.format(tenant.depositReceived, currency)}'
+                '${tenant.depositApplied > 0 ? ' · applied to dues ${CurrencyHelper.format(tenant.depositApplied, currency)}' : ''}'
+                '${tenant.depositRefunded > 0 ? ' · refunded ${CurrencyHelper.format(tenant.depositRefunded, currency)}' : ''}',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.call_received_rounded, size: 16),
+                    label: const Text('Deposit Received'),
+                    onPressed: () => _recordDeposit(tenant, currency, received: true),
+                  ),
+                  if (tenant.depositAvailable > 0)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.call_made_rounded, size: 16),
+                      label: const Text('Deposit Refunded'),
+                      onPressed: () => _recordDeposit(tenant, currency, received: false),
+                    ),
                 ],
               ),
               if (totalDue > 0) ...[
@@ -259,6 +296,66 @@ class _TenantDetailScreenState extends State<TenantDetailScreen> {
         );
       },
     );
+  }
+
+  Future<void> _recordDeposit(TenantModel tenant, String? currency, {required bool received}) async {
+    final suggested = received
+        ? (tenant.securityDeposit - tenant.depositReceived).clamp(0.0, double.infinity).toDouble()
+        : tenant.depositAvailable;
+    final controller = TextEditingController(text: suggested > 0 ? suggested.toStringAsFixed(2) : '');
+    DateTime date = DateTime.now();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(received ? 'Deposit Received' : 'Deposit Refunded'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: 'Amount (${CurrencyHelper.getSymbol(currency)})'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Date', style: TextStyle(fontSize: 14)),
+                subtitle: Text(AppFormat.date(date)),
+                trailing: const Icon(Icons.calendar_today, size: 18),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                      context: ctx, initialDate: date, firstDate: DateTime(2000), lastDate: DateTime.now());
+                  if (picked != null) setDialogState(() => date = picked);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final amount = double.tryParse(controller.text.trim());
+    final messenger = ScaffoldMessenger.of(context);
+    if (amount == null || amount <= 0) {
+      messenger.showSnackBar(const SnackBar(content: Text('Enter a valid amount.')));
+      return;
+    }
+    final db = Provider.of<DatabaseService>(context, listen: false);
+    try {
+      if (received) {
+        await db.recordDepositReceived(tenant: tenant, amount: amount, date: date);
+      } else {
+        await db.recordDepositRefund(tenant: tenant, amount: amount, date: date);
+      }
+      messenger.showSnackBar(const SnackBar(content: Text('Deposit updated.')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
   }
 
   Widget _buildFinancialItem(IconData icon, String label, String value, Color color) {
@@ -301,6 +398,7 @@ class _TenantDetailScreenState extends State<TenantDetailScreen> {
       dueDate: dueDate,
       propertyLabel: propertyLabel,
       currency: currency,
+      upiId: user?.upiId,
     );
 
     final sent = await RentMessageHelper.sendToTenant(phone: tenant.phoneNumber, message: message);
@@ -436,22 +534,14 @@ class _TenantDetailScreenState extends State<TenantDetailScreen> {
   }
 
   void _confirmUnassign(BuildContext context, DatabaseService databaseService, TenantModel tenant) {
-    showDialog(
+    confirmMoveOut(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirm Unassignment'),
-        content: Text('Are you sure you want to unassign ${tenant.name} from Unit ${tenant.assignedUnitId}?'),
-        actions: [
-          TextButton(child: const Text('Cancel'), onPressed: () => Navigator.pop(ctx)),
-          TextButton(
-            child: const Text('Unassign', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-            onPressed: () async {
-              await databaseService.unassignTenantFromUnit(tenantId: tenant.id, unitId: tenant.assignedUnitId, propertyId: tenant.propertyId, ownerId: tenant.ownerId);
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-          ),
-        ],
-      ),
+      databaseService: databaseService,
+      tenant: tenant,
+      unitLabel: _unitName.isNotEmpty ? 'Unit $_unitName' : 'their unit',
+      unitId: tenant.assignedUnitId,
+      propertyId: tenant.propertyId,
+      currency: Provider.of<UserModel?>(context, listen: false)?.currency,
     );
   }
 

@@ -125,7 +125,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allCaughtUpNotifications => 'You\'re all caught up!';
 
   @override
-  String get applyRentIncrease => 'Apply 5% Increase';
+  String get applyRentIncrease => 'Apply Increase';
 
   @override
   String get dismiss => 'Dismiss';
@@ -345,4 +345,136 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get language_mr => 'मराठी (Marathi)';
+
+  @override
+  String get rentals => 'Rentals';
+
+  @override
+  String get reportsAndStatements => 'Reports & Statements';
+
+  @override
+  String get maintenanceLog => 'Maintenance Log';
+
+  @override
+  String get allTransactions => 'All Transactions';
+
+  @override
+  String get reports => 'Reports';
+
+  @override
+  String get netProfit => 'Net profit';
+
+  @override
+  String get expenses => 'Expenses';
+
+  @override
+  String get outstandingDues => 'Outstanding dues';
+
+  @override
+  String get depositsIn => 'Deposits in';
+
+  @override
+  String get depositsOut => 'Deposits out';
+
+  @override
+  String get incomeVsExpenses => 'Income vs expenses';
+
+  @override
+  String get incomeByCategory => 'Income by category';
+
+  @override
+  String get expensesByCategory => 'Expenses by category';
+
+  @override
+  String get byProperty => 'By property';
+
+  @override
+  String get exportCsv => 'Export CSV';
+
+  @override
+  String get profitLossPdf => 'P&L PDF';
+
+  @override
+  String get tenantStatements => 'Tenant statements';
+
+  @override
+  String get thisMonth => 'This month';
+
+  @override
+  String get lastMonth => 'Last month';
+
+  @override
+  String get thisYear => 'This year';
+
+  @override
+  String get lastYear => 'Last year';
+
+  @override
+  String get last12Months => 'Last 12 months';
+
+  @override
+  String get customRange => 'Custom…';
+
+  @override
+  String get allProperties => 'All properties';
+
+  @override
+  String get logTask => 'Log Task';
+
+  @override
+  String get documents => 'Documents';
+
+  @override
+  String get upload => 'Upload';
+
+  @override
+  String get region => 'Region';
+
+  @override
+  String get upiIdForRent => 'UPI ID for rent payments';
+
+  @override
+  String get rentFrequency => 'Rent Frequency';
+
+  @override
+  String get weekly => 'Weekly';
+
+  @override
+  String get fortnightly => 'Fortnightly';
+
+  @override
+  String get monthly => 'Monthly';
+
+  @override
+  String get quarterly => 'Quarterly';
+
+  @override
+  String get yearly => 'Yearly';
+
+  @override
+  String get leaseTermMonths => 'Lease Term (months)';
+
+  @override
+  String get rentIncreasePercent => 'Rent Increase %';
+
+  @override
+  String get tenancyStarted => 'Tenancy started';
+
+  @override
+  String get leaseRenewal => 'Lease renewal';
+
+  @override
+  String get nextRentIncrease => 'Next rent increase';
+
+  @override
+  String get accountAndData => 'Account & Data';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get exportMyData => 'Export my data';
+
+  @override
+  String get deleteAccount => 'Delete account';
 }

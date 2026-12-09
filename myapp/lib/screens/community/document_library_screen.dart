@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/shared_document_model.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -145,7 +146,7 @@ class _DocumentCard extends StatelessWidget {
                       child: Text(document.fileType.toUpperCase(), style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
                     ),
                     const SizedBox(width: 8),
-                    Text(DateFormat('MMM d, yyyy').format(document.uploadedAt), style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade400)),
+                    Text(AppFormat.date(document.uploadedAt), style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade400)),
                   ],
                 ),
               ],

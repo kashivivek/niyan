@@ -13,74 +13,74 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String welcomeUser(String name) {
-    return 'Welcome, $name!';
+    return '¡Bienvenido, $name!';
   }
 
   @override
   String get portfolioSubtitle =>
-      'Here is what is happening with your portfolio today.';
+      'Esto es lo que está pasando hoy con tu cartera.';
 
   @override
-  String get upcomingRents7Days => 'Upcoming Rents (7 days)';
+  String get upcomingRents7Days => 'Alquileres próximos (7 días)';
 
   @override
-  String get allCaughtUp => 'All caught up!';
+  String get allCaughtUp => '¡Todo al día!';
 
   @override
-  String get noUpcomingRentPayments => 'No upcoming rent payments.';
+  String get noUpcomingRentPayments => 'No hay pagos de alquiler próximos.';
 
   @override
-  String get markReceived => 'Mark Received';
+  String get markReceived => 'Marcar como recibido';
 
   @override
   String get selectDateReceivedForEach =>
-      'Select date received for each payment:';
+      'Selecciona la fecha de recepción de cada pago:';
 
   @override
-  String get confirm => 'Confirm';
+  String get confirm => 'Confirmar';
 
   @override
-  String get cancel => 'Cancel';
+  String get cancel => 'Cancelar';
 
   @override
   String selected(int count) {
-    return '$count selected';
+    return '$count seleccionados';
   }
 
   @override
   String paymentsRecordedSuccess(int count) {
-    return '$count payment(s) recorded successfully!';
+    return '¡$count pago(s) registrado(s) correctamente!';
   }
 
   @override
-  String get rent => 'Rent';
+  String get rent => 'Alquiler';
 
   @override
-  String get overdue => 'Overdue';
+  String get overdue => 'Vencido';
 
   @override
-  String get due => 'Due';
+  String get due => 'Pendiente';
 
   @override
   String get properties => 'Propiedades';
 
   @override
-  String get occupancy => 'Occupancy';
+  String get occupancy => 'Ocupación';
 
   @override
-  String get pendingRents => 'Pending Rents';
+  String get pendingRents => 'Alquileres pendientes';
 
   @override
-  String get collected => 'Collected';
+  String get collected => 'Cobrado';
 
   @override
-  String get societyModeAvailable => 'Society Mode Available';
+  String get societyModeAvailable => 'Modo comunidad disponible';
 
   @override
-  String get switchToManageSociety => 'Switch to manage your society';
+  String get switchToManageSociety => 'Cambia para gestionar tu comunidad';
 
   @override
-  String get switchButton => 'SWITCH';
+  String get switchButton => 'CAMBIAR';
 
   @override
   String get home => 'Inicio';
@@ -98,100 +98,100 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settings => 'Ajustes';
 
   @override
-  String get noTenantsFound => 'No tenants found';
+  String get noTenantsFound => 'No se encontraron inquilinos';
 
   @override
-  String get addTenant => 'Add Tenant';
+  String get addTenant => 'Añadir inquilino';
 
   @override
-  String get assigned => 'Assigned';
+  String get assigned => 'Asignado';
 
   @override
-  String get unassigned => 'Unassigned';
+  String get unassigned => 'Sin asignar';
 
   @override
-  String get addProperty => 'Add Property';
+  String get addProperty => 'Añadir propiedad';
 
   @override
-  String get noPropertiesFound => 'No properties added yet.';
+  String get noPropertiesFound => 'Aún no has añadido propiedades.';
 
   @override
-  String get addYourFirstProperty => 'Add your first property to get started.';
+  String get addYourFirstProperty => 'Añade tu primera propiedad para empezar.';
 
   @override
-  String get noNotifications => 'No Notifications';
+  String get noNotifications => 'Sin notificaciones';
 
   @override
-  String get allCaughtUpNotifications => 'You\'re all caught up!';
+  String get allCaughtUpNotifications => '¡Estás al día!';
 
   @override
-  String get applyRentIncrease => 'Apply 5% Increase';
+  String get applyRentIncrease => 'Aplicar aumento';
 
   @override
-  String get dismiss => 'Dismiss';
+  String get dismiss => 'Descartar';
 
   @override
-  String get editProfile => 'Edit Profile';
+  String get editProfile => 'Editar perfil';
 
   @override
-  String get profileInformation => 'Profile Information';
+  String get profileInformation => 'Información del perfil';
 
   @override
-  String get fullName => 'Full Name';
+  String get fullName => 'Nombre completo';
 
   @override
-  String get emailAddress => 'Email Address';
+  String get emailAddress => 'Correo electrónico';
 
   @override
-  String get saveChanges => 'Save Changes';
+  String get saveChanges => 'Guardar cambios';
 
   @override
-  String get profileUpdated => 'Profile updated successfully!';
+  String get profileUpdated => '¡Perfil actualizado correctamente!';
 
   @override
-  String get pleaseEnterName => 'Please enter your name';
+  String get pleaseEnterName => 'Introduce tu nombre';
 
   @override
-  String get appSettings => 'App Settings';
+  String get appSettings => 'Ajustes de la app';
 
   @override
-  String get preferences => 'Preferences';
+  String get preferences => 'Preferencias';
 
   @override
-  String get notificationSettings => 'Notification Settings';
+  String get notificationSettings => 'Ajustes de notificaciones';
 
   @override
-  String get accountAndSecurity => 'Account & Security';
+  String get accountAndSecurity => 'Cuenta y seguridad';
 
   @override
-  String get accountSecurity => 'Account Security';
+  String get accountSecurity => 'Seguridad de la cuenta';
 
   @override
-  String get communityAndSociety => 'Community & Society';
+  String get communityAndSociety => 'Comunidad';
 
   @override
-  String get switchPropertyMode => 'Switch Property Mode';
+  String get switchPropertyMode => 'Cambiar modo de propiedad';
 
   @override
-  String get documentLibrary => 'Document Library';
+  String get documentLibrary => 'Biblioteca de documentos';
 
   @override
-  String get inviteNewMember => 'Invite New Member';
+  String get inviteNewMember => 'Invitar a un miembro';
 
   @override
-  String get societySettings => 'Society Settings';
+  String get societySettings => 'Ajustes de la comunidad';
 
   @override
-  String get support => 'Support';
+  String get support => 'Soporte';
 
   @override
-  String get helpCenter => 'Help Center';
+  String get helpCenter => 'Centro de ayuda';
 
   @override
-  String get reportAnIssue => 'Report an Issue';
+  String get reportAnIssue => 'Informar de un problema';
 
   @override
-  String get logOut => 'LOG OUT';
+  String get logOut => 'CERRAR SESIÓN';
 
   @override
   String get appPreferences => 'Preferencias de la App';
@@ -203,21 +203,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get darkMode => 'Modo Oscuro';
 
   @override
-  String get darkModeSubtitle => 'Enable dark theme across the app';
+  String get darkModeSubtitle => 'Activa el tema oscuro en toda la app';
 
   @override
-  String get localization => 'Localization';
+  String get localization => 'Idioma y región';
 
   @override
-  String get preferredCurrency => 'Preferred Currency';
+  String get preferredCurrency => 'Moneda preferida';
 
   @override
   String currentCurrency(String symbol, String code) {
-    return 'Current: $symbol ($code)';
+    return 'Actual: $symbol ($code)';
   }
 
   @override
-  String get selectCurrency => 'Select Currency';
+  String get selectCurrency => 'Seleccionar moneda';
 
   @override
   String get appLanguage => 'Idioma de la App';
@@ -226,116 +226,117 @@ class AppLocalizationsEs extends AppLocalizations {
   String get selectLanguage => 'Seleccionar Idioma';
 
   @override
-  String get enableNotifications => 'Enable Notifications';
+  String get enableNotifications => 'Activar notificaciones';
 
   @override
-  String get receiveReminders => 'Receive reminders about upcoming rent';
+  String get receiveReminders => 'Recibe recordatorios de alquileres próximos';
 
   @override
-  String get reminderTime => 'Reminder Time';
+  String get reminderTime => 'Hora del recordatorio';
 
   @override
-  String get timezone => 'Timezone';
+  String get timezone => 'Zona horaria';
 
   @override
-  String get frequency => 'Frequency';
+  String get frequency => 'Frecuencia';
 
   @override
-  String get sendTestNotification => 'Send Test Notification';
+  String get sendTestNotification => 'Enviar notificación de prueba';
 
   @override
-  String get testNotificationSent => 'Test notification sent!';
+  String get testNotificationSent => '¡Notificación de prueba enviada!';
 
   @override
-  String get saveSettings => 'Save Settings';
+  String get saveSettings => 'Guardar ajustes';
 
   @override
-  String get notificationSettingsUpdated => 'Notification settings updated!';
+  String get notificationSettingsUpdated =>
+      '¡Ajustes de notificaciones actualizados!';
 
   @override
-  String get addTransactions => 'Add Transaction';
+  String get addTransactions => 'Añadir transacción';
 
   @override
-  String get income => 'Income';
+  String get income => 'Ingreso';
 
   @override
-  String get expense => 'Expense';
+  String get expense => 'Gasto';
 
   @override
-  String get description => 'Description';
+  String get description => 'Descripción';
 
   @override
-  String get amount => 'Amount';
+  String get amount => 'Importe';
 
   @override
-  String get date => 'Date';
+  String get date => 'Fecha';
 
   @override
-  String get month => 'Month';
+  String get month => 'Mes';
 
   @override
-  String get noTransactions => 'No transactions found';
+  String get noTransactions => 'No se encontraron transacciones';
 
   @override
-  String get propertyName => 'Property Name';
+  String get propertyName => 'Nombre de la propiedad';
 
   @override
-  String get propertyAddress => 'Property Address';
+  String get propertyAddress => 'Dirección de la propiedad';
 
   @override
-  String get city => 'City';
+  String get city => 'Ciudad';
 
   @override
-  String get state => 'State';
+  String get state => 'Estado / Provincia';
 
   @override
-  String get units => 'Units';
+  String get units => 'Unidades';
 
   @override
-  String get addUnit => 'Add Unit';
+  String get addUnit => 'Añadir unidad';
 
   @override
-  String get unitNumber => 'Unit Number';
+  String get unitNumber => 'Número de unidad';
 
   @override
-  String get monthlyRent => 'Monthly Rent';
+  String get monthlyRent => 'Alquiler mensual';
 
   @override
-  String get rentDueDate => 'Rent Due Date';
+  String get rentDueDate => 'Fecha de vencimiento del alquiler';
 
   @override
-  String get vacant => 'Vacant';
+  String get vacant => 'Libre';
 
   @override
-  String get occupied => 'Occupied';
+  String get occupied => 'Ocupada';
 
   @override
-  String get tenantName => 'Tenant Name';
+  String get tenantName => 'Nombre del inquilino';
 
   @override
-  String get phoneNumber => 'Phone Number';
+  String get phoneNumber => 'Número de teléfono';
 
   @override
-  String get moveInDate => 'Move-in Date';
+  String get moveInDate => 'Fecha de entrada';
 
   @override
-  String get securityDeposit => 'Security Deposit';
+  String get securityDeposit => 'Fianza';
 
   @override
-  String get rentAmount => 'Rent Amount';
+  String get rentAmount => 'Importe del alquiler';
 
   @override
-  String get annualIncrement => 'Annual Increment (%)';
+  String get annualIncrement => 'Aumento anual (%)';
 
   @override
-  String get leaseEndDate => 'Lease End Date';
+  String get leaseEndDate => 'Fecha de fin del contrato';
 
   @override
-  String get testNotificationTitle => 'Test Notification';
+  String get testNotificationTitle => 'Notificación de prueba';
 
   @override
   String get testNotificationBody =>
-      'This is a test notification from Niyan Property Management.';
+      'Esta es una notificación de prueba de Niyan Property Management.';
 
   @override
   String get language_en => 'English';
@@ -345,4 +346,136 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get language_mr => 'मराठी (Marathi)';
+
+  @override
+  String get rentals => 'Alquileres';
+
+  @override
+  String get reportsAndStatements => 'Informes y extractos';
+
+  @override
+  String get maintenanceLog => 'Registro de mantenimiento';
+
+  @override
+  String get allTransactions => 'Todas las transacciones';
+
+  @override
+  String get reports => 'Informes';
+
+  @override
+  String get netProfit => 'Beneficio neto';
+
+  @override
+  String get expenses => 'Gastos';
+
+  @override
+  String get outstandingDues => 'Pagos pendientes';
+
+  @override
+  String get depositsIn => 'Fianzas recibidas';
+
+  @override
+  String get depositsOut => 'Fianzas devueltas';
+
+  @override
+  String get incomeVsExpenses => 'Ingresos vs. gastos';
+
+  @override
+  String get incomeByCategory => 'Ingresos por categoría';
+
+  @override
+  String get expensesByCategory => 'Gastos por categoría';
+
+  @override
+  String get byProperty => 'Por propiedad';
+
+  @override
+  String get exportCsv => 'Exportar CSV';
+
+  @override
+  String get profitLossPdf => 'PDF de resultados';
+
+  @override
+  String get tenantStatements => 'Extractos de inquilinos';
+
+  @override
+  String get thisMonth => 'Este mes';
+
+  @override
+  String get lastMonth => 'Mes pasado';
+
+  @override
+  String get thisYear => 'Este año';
+
+  @override
+  String get lastYear => 'Año pasado';
+
+  @override
+  String get last12Months => 'Últimos 12 meses';
+
+  @override
+  String get customRange => 'Personalizado…';
+
+  @override
+  String get allProperties => 'Todas las propiedades';
+
+  @override
+  String get logTask => 'Registrar tarea';
+
+  @override
+  String get documents => 'Documentos';
+
+  @override
+  String get upload => 'Subir';
+
+  @override
+  String get region => 'Región';
+
+  @override
+  String get upiIdForRent => 'ID de UPI para pagos de alquiler';
+
+  @override
+  String get rentFrequency => 'Frecuencia del alquiler';
+
+  @override
+  String get weekly => 'Semanal';
+
+  @override
+  String get fortnightly => 'Quincenal';
+
+  @override
+  String get monthly => 'Mensual';
+
+  @override
+  String get quarterly => 'Trimestral';
+
+  @override
+  String get yearly => 'Anual';
+
+  @override
+  String get leaseTermMonths => 'Duración del contrato (meses)';
+
+  @override
+  String get rentIncreasePercent => 'Aumento del alquiler %';
+
+  @override
+  String get tenancyStarted => 'Inicio del alquiler';
+
+  @override
+  String get leaseRenewal => 'Renovación del contrato';
+
+  @override
+  String get nextRentIncrease => 'Próximo aumento';
+
+  @override
+  String get accountAndData => 'Cuenta y datos';
+
+  @override
+  String get changePassword => 'Cambiar contraseña';
+
+  @override
+  String get exportMyData => 'Exportar mis datos';
+
+  @override
+  String get deleteAccount => 'Eliminar cuenta';
 }

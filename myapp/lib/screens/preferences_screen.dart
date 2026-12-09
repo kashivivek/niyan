@@ -5,6 +5,7 @@ import 'package:myapp/models/user_model.dart';
 import 'package:myapp/services/database_service.dart';
 import 'package:myapp/providers/theme_provider.dart';
 import 'package:myapp/l10n/generated/app_localizations.dart';
+import 'package:myapp/utils/app_format.dart';
 
 class PreferencesScreen extends StatefulWidget {
   const PreferencesScreen({super.key});
@@ -14,13 +15,15 @@ class PreferencesScreen extends StatefulWidget {
 }
 
 class _PreferencesScreenState extends State<PreferencesScreen> {
-  final Map<String, String> _currencies = {
-    'USD': '\$',
-    'INR': '₹',
-    'EUR': '€',
-    'GBP': '£',
-    'CAD': '\$',
-    'AUD': '\$',
+  static const Map<String, String> _regions = {
+    'IN': 'India', 'US': 'United States', 'GB': 'United Kingdom', 'IE': 'Ireland',
+    'DE': 'Germany', 'FR': 'France', 'ES': 'Spain', 'IT': 'Italy', 'NL': 'Netherlands',
+    'CA': 'Canada', 'AU': 'Australia', 'NZ': 'New Zealand', 'SG': 'Singapore',
+    'AE': 'United Arab Emirates', 'SA': 'Saudi Arabia', 'QA': 'Qatar', 'KW': 'Kuwait',
+    'JP': 'Japan', 'CN': 'China', 'HK': 'Hong Kong', 'CH': 'Switzerland',
+    'ZA': 'South Africa', 'NG': 'Nigeria', 'KE': 'Kenya', 'BR': 'Brazil',
+    'MX': 'Mexico', 'PH': 'Philippines', 'MY': 'Malaysia', 'ID': 'Indonesia',
+    'TH': 'Thailand', 'LK': 'Sri Lanka', 'BD': 'Bangladesh', 'PK': 'Pakistan', 'NP': 'Nepal',
   };
 
   static const List<Map<String, String>> _languages = [
@@ -73,9 +76,31 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             child: ListTile(
               leading: const Icon(Icons.attach_money),
               title: Text(AppLocalizations.of(context)?.preferredCurrency ?? 'Preferred Currency'),
-              subtitle: Text('${AppLocalizations.of(context)?.currentCurrency(_currencies[user.currency] ?? '\$', user.currency) ?? 'Current: ${_currencies[user.currency] ?? '\$'} (${user.currency})'}'),
+              subtitle: Text('${AppLocalizations.of(context)?.currentCurrency(AppFormat.currencySymbol(user.currency), user.currency) ?? 'Current: ${AppFormat.currencySymbol(user.currency)} (${user.currency})'} · ${AppFormat.money(123456.78, currency: user.currency)}'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _showCurrencyPicker(context, user, databaseService),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.public_rounded),
+              title: Text(AppLocalizations.of(context)?.region ?? 'Region'),
+              subtitle: Text('${_regions[AppFormat.region] ?? AppFormat.region} · ${AppFormat.date(DateTime.now())}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _showRegionPicker(context, user, databaseService),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.qr_code_2_rounded),
+              title: Text(AppLocalizations.of(context)?.upiIdForRent ?? 'UPI ID for rent payments'),
+              subtitle: Text(user.upiId?.isNotEmpty == true
+                  ? user.upiId!
+                  : 'Optional — adds a free pay link to reminders (India)'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _editUpiId(context, user, databaseService),
             ),
           ),
           const SizedBox(height: 8),
@@ -125,23 +150,30 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               Expanded(
                 child: ListView.builder(
                   shrinkWrap: true,
-                  itemCount: _currencies.keys.length,
+                  itemCount: AppFormat.currencyRegion.length,
                   itemBuilder: (context, index) {
-                    final code = _currencies.keys.elementAt(index);
-                    final symbol = _currencies[code];
+                    final code = AppFormat.currencyRegion.keys.elementAt(index);
+                    final symbol = AppFormat.currencySymbol(code);
                     final isSelected = user.currency == code;
 
                     return ListTile(
                       leading: CircleAvatar(
                         backgroundColor: isSelected ? ThemeProvider.accentTeal.withOpacity(0.1) : Colors.grey.shade100,
-                        child: Text(symbol!, style: TextStyle(color: isSelected ? ThemeProvider.accentTeal : Colors.black87)),
+                        child: FittedBox(child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Text(symbol, style: TextStyle(color: isSelected ? ThemeProvider.accentTeal : Colors.black87)),
+                        )),
                       ),
                       title: Text(code),
                       trailing: isSelected ? const Icon(Icons.check_circle, color: ThemeProvider.accentTeal) : null,
                       onTap: () async {
                         Navigator.pop(context);
                         if (!isSelected) {
-                          await db.updateUser(user.copyWith(currency: code));
+                          // Follow the currency's region unless the user chose one explicitly.
+                          await db.updateUser(user.copyWith(
+                            currency: code,
+                            region: user.region ?? AppFormat.currencyRegion[code],
+                          ));
                         }
                       },
                     );
@@ -152,6 +184,73 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           ),
         );
       },
+    );
+  }
+
+  void _showRegionPicker(BuildContext context, UserModel user, DatabaseService db) {
+    final entries = _regions.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (context) => SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Text('Select Region', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView(
+                children: entries.map((e) {
+                  final isSelected = AppFormat.region == e.key;
+                  return ListTile(
+                    title: Text(e.value),
+                    subtitle: Text(e.key),
+                    trailing: isSelected ? const Icon(Icons.check_circle, color: ThemeProvider.accentTeal) : null,
+                    onTap: () async {
+                      Navigator.pop(context);
+                      if (!isSelected) await db.updateUser(user.copyWith(region: e.key));
+                    },
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _editUpiId(BuildContext context, UserModel user, DatabaseService db) {
+    final controller = TextEditingController(text: user.upiId ?? '');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('UPI ID'),
+        content: TextField(
+          controller: controller,
+          autocorrect: false,
+          decoration: const InputDecoration(labelText: 'e.g. yourname@okhdfcbank'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () async {
+              final value = controller.text.trim();
+              if (value.isNotEmpty && !RegExp(r'^[\w.\-]{2,}@[a-zA-Z]{2,}$').hasMatch(value)) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  const SnackBar(content: Text('Enter a valid UPI ID, e.g. name@bank')),
+                );
+                return;
+              }
+              Navigator.pop(ctx);
+              await db.updateUpiId(user.uid, value.isEmpty ? null : value);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
     );
   }
 

@@ -7,6 +7,7 @@ import 'package:myapp/services/database_service.dart';
 import 'package:myapp/providers/theme_provider.dart';
 import 'package:myapp/utils/currency_helper.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'dart:developer' as developer;
 import 'package:myapp/l10n/generated/app_localizations.dart';
 
@@ -214,8 +215,7 @@ class _NotificationCardState extends State<_NotificationCard> {
                           ),
                         ),
                         Text(
-                          DateFormat('MMM d, HH:mm')
-                              .format(widget.notification.createdAt),
+                          AppFormat.shortDateTime(widget.notification.createdAt),
                           style: GoogleFonts.inter(
                               fontSize: 12,
                               color: isDark
@@ -257,7 +257,7 @@ class _NotificationCardState extends State<_NotificationCard> {
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white))
                       : const Icon(Icons.check_circle_outline),
-                  label: Text(AppLocalizations.of(context)?.applyRentIncrease ?? 'Apply 5% Increase'),
+                  label: Text(AppLocalizations.of(context)?.applyRentIncrease ?? 'Apply Increase'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ThemeProvider.accentBlue,
                     foregroundColor: Colors.white,

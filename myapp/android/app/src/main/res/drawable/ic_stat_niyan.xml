@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification status icon: white silhouette of the Niyan logo (Android tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="900"
+    android:viewportHeight="900">
+    <group
+        android:translateX="-10"
+        android:translateY="99">
+        <!-- Left stroke of the N -->
+        <path android:fillColor="#FFFFFFFF" android:pathData="M120,165 L250,165 L250,650 L120,650 Z" />
+        <!-- Diagonal of the N -->
+        <path android:fillColor="#FFFFFFFF" android:pathData="M250,165 L595,520 L595,650 L560,650 L250,345 Z" />
+        <!-- Right stroke of the N -->
+        <path android:fillColor="#FFFFFFFF" android:pathData="M595,75 L725,75 L725,650 L595,650 Z" />
+        <!-- Roof -->
+        <path android:fillColor="#FFFFFFFF" android:pathData="M312,178 L475,52 L800,292 L800,342 L475,103 L337,205 Z" />
+        <!-- Window -->
+        <path android:fillColor="#FFFFFFFF" android:pathData="M435,205 L512,205 L512,280 L435,280 Z" />
+    </group>
+</vector>

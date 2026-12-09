@@ -127,7 +127,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get allCaughtUpNotifications => 'तुम्ही अपडेट आहात!';
 
   @override
-  String get applyRentIncrease => '5% वाढ लागू करा';
+  String get applyRentIncrease => 'वाढ लागू करा';
 
   @override
   String get dismiss => 'रद्द करा';
@@ -347,4 +347,136 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get language_mr => 'मराठी (Marathi)';
+
+  @override
+  String get rentals => 'भाडे व्यवहार';
+
+  @override
+  String get reportsAndStatements => 'अहवाल आणि विवरणपत्रे';
+
+  @override
+  String get maintenanceLog => 'देखभाल नोंद';
+
+  @override
+  String get allTransactions => 'सर्व व्यवहार';
+
+  @override
+  String get reports => 'अहवाल';
+
+  @override
+  String get netProfit => 'निव्वळ नफा';
+
+  @override
+  String get expenses => 'खर्च';
+
+  @override
+  String get outstandingDues => 'थकबाकी';
+
+  @override
+  String get depositsIn => 'मिळालेली अनामत';
+
+  @override
+  String get depositsOut => 'परत केलेली अनामत';
+
+  @override
+  String get incomeVsExpenses => 'उत्पन्न विरुद्ध खर्च';
+
+  @override
+  String get incomeByCategory => 'प्रकारानुसार उत्पन्न';
+
+  @override
+  String get expensesByCategory => 'प्रकारानुसार खर्च';
+
+  @override
+  String get byProperty => 'मालमत्तेनुसार';
+
+  @override
+  String get exportCsv => 'CSV निर्यात करा';
+
+  @override
+  String get profitLossPdf => 'नफा-तोटा PDF';
+
+  @override
+  String get tenantStatements => 'भाडेकरू विवरणपत्रे';
+
+  @override
+  String get thisMonth => 'या महिन्यात';
+
+  @override
+  String get lastMonth => 'मागील महिना';
+
+  @override
+  String get thisYear => 'या वर्षी';
+
+  @override
+  String get lastYear => 'मागील वर्ष';
+
+  @override
+  String get last12Months => 'मागील 12 महिने';
+
+  @override
+  String get customRange => 'सानुकूल…';
+
+  @override
+  String get allProperties => 'सर्व मालमत्ता';
+
+  @override
+  String get logTask => 'काम नोंदवा';
+
+  @override
+  String get documents => 'कागदपत्रे';
+
+  @override
+  String get upload => 'अपलोड';
+
+  @override
+  String get region => 'प्रदेश';
+
+  @override
+  String get upiIdForRent => 'भाडे भरण्यासाठी UPI ID';
+
+  @override
+  String get rentFrequency => 'भाडे वारंवारता';
+
+  @override
+  String get weekly => 'साप्ताहिक';
+
+  @override
+  String get fortnightly => 'पाक्षिक';
+
+  @override
+  String get monthly => 'मासिक';
+
+  @override
+  String get quarterly => 'त्रैमासिक';
+
+  @override
+  String get yearly => 'वार्षिक';
+
+  @override
+  String get leaseTermMonths => 'भाडेकरार कालावधी (महिने)';
+
+  @override
+  String get rentIncreasePercent => 'भाडेवाढ %';
+
+  @override
+  String get tenancyStarted => 'भाडेकरार सुरू';
+
+  @override
+  String get leaseRenewal => 'भाडेकरार नूतनीकरण';
+
+  @override
+  String get nextRentIncrease => 'पुढील भाडेवाढ';
+
+  @override
+  String get accountAndData => 'खाते आणि डेटा';
+
+  @override
+  String get changePassword => 'पासवर्ड बदला';
+
+  @override
+  String get exportMyData => 'माझा डेटा निर्यात करा';
+
+  @override
+  String get deleteAccount => 'खाते हटवा';
 }

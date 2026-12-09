@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/transaction_model.dart';
 import '../services/database_service.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 
 class TransactionList extends StatelessWidget {
   final String unitId;
@@ -63,7 +64,7 @@ class TransactionList extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    DateFormat.yMMMd().format(transaction.date),
+                    AppFormat.date(transaction.date),
                     style: const TextStyle(color: Colors.grey, fontSize: 12),
                   ),
                 ],

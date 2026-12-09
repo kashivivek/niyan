@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/daily_help_model.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -42,7 +43,7 @@ class _DailyHelpScreenState extends State<DailyHelpScreen> {
             onPressed: _pickMonth,
             icon: const Icon(Icons.calendar_month_outlined, size: 18),
             label: Text(
-              DateFormat('MMM yyyy').format(DateFormat('yyyy-MM').parse(_selectedMonth)),
+              AppFormat.monthYear(DateFormat('yyyy-MM').parse(_selectedMonth)),
               style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
             ),
           ),
@@ -368,7 +369,7 @@ class _AttendanceCalendar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(DateFormat('MMMM yyyy').format(date),
+        Text(AppFormat.monthYearLong(date),
             style: GoogleFonts.outfit(
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).colorScheme.primary)),

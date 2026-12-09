@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../models/unit_model.dart';
 import '../services/database_service.dart';
 import 'package:myapp/widgets/responsive_centered.dart';
+import 'package:myapp/widgets/rent_terms_editor.dart';
+import 'package:myapp/utils/rent_schedule.dart';
 
 class EditUnitScreen extends StatefulWidget {
   final UnitModel unit;
@@ -21,7 +23,7 @@ class _EditUnitScreenState extends State<EditUnitScreen> {
   late TextEditingController _sqftController;
   late int _bedrooms;
   late int _bathrooms;
-  late int _rentDueDate;
+  late RentTerms _terms;
 
   @override
   void initState() {
@@ -31,7 +33,13 @@ class _EditUnitScreenState extends State<EditUnitScreen> {
     _sqftController = TextEditingController(text: widget.unit.sqft.toString());
     _bedrooms = widget.unit.bedrooms;
     _bathrooms = widget.unit.bathrooms;
-    _rentDueDate = widget.unit.rentDueDate;
+    _terms = RentTerms(
+      frequency: widget.unit.rentFrequency,
+      dueDay: widget.unit.rentDueDate,
+      leaseTermMonths: widget.unit.leaseTermMonths,
+      increasePercent: widget.unit.rentIncreasePercent,
+      increaseIntervalMonths: widget.unit.rentIncreaseIntervalMonths,
+    );
   }
 
   @override
@@ -50,7 +58,11 @@ class _EditUnitScreenState extends State<EditUnitScreen> {
         sqft: int.tryParse(_sqftController.text) ?? 0,
         bedrooms: _bedrooms,
         bathrooms: _bathrooms,
-        rentDueDate: _rentDueDate,
+        rentDueDate: _terms.dueDay,
+        rentFrequency: _terms.frequency,
+        leaseTermMonths: _terms.leaseTermMonths,
+        rentIncreasePercent: _terms.increasePercent,
+        rentIncreaseIntervalMonths: _terms.increaseIntervalMonths,
       );
       try {
         await context.read<DatabaseService>().updateUnit(updatedUnit);
@@ -78,7 +90,9 @@ class _EditUnitScreenState extends State<EditUnitScreen> {
         elevation: 0,
       ),
       body: ResponsiveCentered(
-        child: Form(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,9 +117,9 @@ class _EditUnitScreenState extends State<EditUnitScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _monthlyRentController,
-                decoration: const InputDecoration(
-                  labelText: 'Monthly Rent',
-                  prefixIcon: Icon(Icons.attach_money_outlined),
+                decoration: InputDecoration(
+                  labelText: 'Rent Amount (${_terms.frequency.perLabel.substring(1)})',
+                  prefixIcon: const Icon(Icons.payments_outlined),
                 ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: (value) {
@@ -115,24 +129,9 @@ class _EditUnitScreenState extends State<EditUnitScreen> {
                 },
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<int>(
-                initialValue: _rentDueDate,
-                decoration: const InputDecoration(
-                  labelText: 'Rent Due Day of Month',
-                  prefixIcon: Icon(Icons.calendar_today_outlined),
-                ),
-                items: List.generate(31, (index) => index + 1)
-                    .map((day) {
-                      String suffix = 'th';
-                      if (day % 10 == 1 && day % 100 != 11) suffix = 'st';
-                      else if (day % 10 == 2 && day % 100 != 12) suffix = 'nd';
-                      else if (day % 10 == 3 && day % 100 != 13) suffix = 'rd';
-                      return DropdownMenuItem(value: day, child: Text('$day$suffix'));
-                    })
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) setState(() => _rentDueDate = value);
-                },
+              RentTermsEditor(
+                initial: _terms,
+                onChanged: (t) => setState(() => _terms = t),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -157,6 +156,7 @@ class _EditUnitScreenState extends State<EditUnitScreen> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),

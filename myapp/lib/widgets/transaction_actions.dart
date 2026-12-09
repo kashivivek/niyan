@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/models/transaction_model.dart';
+import 'package:myapp/models/tx_category.dart';
 import 'package:myapp/services/database_service.dart';
 
 /// Presents Edit / Delete actions for a [tx] from any transaction list.
@@ -38,6 +40,7 @@ void _showEditDialog(BuildContext context, TransactionModel tx) {
   final descriptionController = TextEditingController(text: tx.description);
   final amountController = TextEditingController(text: tx.amount.toStringAsFixed(2));
   var type = tx.type;
+  var category = tx.effectiveCategory;
   var date = tx.date;
 
   showDialog<void>(
@@ -71,14 +74,33 @@ void _showEditDialog(BuildContext context, TransactionModel tx) {
                             ))
                         .toList(),
                     onChanged: (value) {
-                      if (value != null) setDialogState(() => type = value);
+                      if (value != null) {
+                        setDialogState(() {
+                          type = value;
+                          if (!TxCategory.forType(value).contains(category)) {
+                            category = TxCategory.forType(value).first;
+                          }
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(type),
+                    initialValue: category,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: TxCategory.forType(type)
+                        .map((c) => DropdownMenuItem(value: c, child: Text(TxCategory.label(c))))
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => category = value);
                     },
                   ),
                   const SizedBox(height: 12),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Date', style: TextStyle(fontSize: 14)),
-                    subtitle: Text(DateFormat('d MMM yyyy').format(date)),
+                    subtitle: Text(AppFormat.date(date)),
                     trailing: const Icon(Icons.calendar_today, size: 18),
                     onTap: () async {
                       final picked = await showDatePicker(
@@ -117,6 +139,7 @@ void _showEditDialog(BuildContext context, TransactionModel tx) {
                       amount: amount,
                       type: type,
                       date: date,
+                      category: category,
                       // Rent-month tagging only applies to income entries.
                       month: type == TransactionType.income ? tx.month : null,
                     ));

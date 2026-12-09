@@ -6,6 +6,7 @@ import 'package:myapp/models/tenant_model.dart';
 import 'package:myapp/services/database_service.dart';
 import 'package:myapp/services/image_service.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/widgets/responsive_centered.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:io' as io;
@@ -195,7 +196,7 @@ class EditTenantScreenState extends State<EditTenantScreen> {
                   title: const Text('Move-In Date'),
                   subtitle: Text(_moveInDate == null
                       ? 'Not selected'
-                      : DateFormat('MMM dd, yyyy').format(_moveInDate!)),
+                      : AppFormat.date(_moveInDate!)),
                   trailing: const Icon(Icons.calendar_today),
                   onTap: () => _selectDate(context),
                 ),
@@ -204,7 +205,7 @@ class EditTenantScreenState extends State<EditTenantScreen> {
                   title: const Text('Start Rent Tracking From'),
                   subtitle: Text(_rentTrackingStartDate == null
                       ? 'Same as Move-In Date'
-                      : DateFormat('MMM dd, yyyy').format(_rentTrackingStartDate!)),
+                      : AppFormat.date(_rentTrackingStartDate!)),
                   trailing: const Icon(Icons.calendar_today),
                   onTap: () => _selectTrackingDate(context),
                 ),

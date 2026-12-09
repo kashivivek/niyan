@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/transaction_model.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/property_model.dart';
@@ -159,7 +160,7 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
               ),
               alignment: Alignment.center,
               child: Text(
-                DateFormat('MMM yy').format(month),
+                AppFormat.monthYear(month),
                 style: TextStyle(
                   color: isSelected ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -452,7 +453,7 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
                       fontWeight: FontWeight.bold,
                       color: isIncome ? Colors.green : Colors.red,
                       fontSize: 16)),
-              Text(DateFormat('MMM dd').format(detail.tx.date),
+              Text(AppFormat.shortDate(detail.tx.date),
                   style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
             ],
           ),

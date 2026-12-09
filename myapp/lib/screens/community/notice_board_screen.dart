@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:myapp/utils/app_format.dart';
 import 'package:myapp/models/user_model.dart';
 import 'package:myapp/models/announcement_model.dart';
 import 'package:myapp/providers/app_mode_provider.dart';
@@ -259,7 +260,7 @@ class _AnnouncementCard extends StatelessWidget {
                       style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
                     ),
                     Text(
-                      'By ${announcement.authorName} • ${DateFormat('MMM d, HH:mm').format(announcement.createdAt)}',
+                      'By ${announcement.authorName} • ${AppFormat.shortDateTime(announcement.createdAt)}',
                       style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500),
                     ),
                   ],
